@@ -22,6 +22,8 @@ extern SetTextColor
 extern SetBkMode
 extern SetBkColor
 extern DrawTextA
+extern CreateFontA
+extern SelectObject
 
 section .data
     cbSize equ 80
@@ -41,6 +43,7 @@ section .data
     board_size equ 8
     class_name db "main", 0
     window_name db "Minesweeper by Chen", 0
+    font db "Dubai", 0
 
 section .bss
     window_class resb 80
@@ -52,6 +55,7 @@ section .bss
     board resb board_size * board_size
     paintstruct resq 9
     rectstruct resd 4
+    hfont resq 1
 
 section .text
     global main
@@ -250,13 +254,14 @@ section .text
         push r14
         push r15
         push rbx ; device content handle
-        push rbp ; brush handle
+        push rbp ; object handle
+        push rsi ; previous font handle
         mov r12, rcx
         mov r13d, edx
         mov r14, r8
         mov r15, r9
 
-        sub rsp, 40
+        sub rsp, 112
         cmp edx, 0x0002
         jz WM_DESTROY
         cmp edx, 0x000f
@@ -323,12 +328,43 @@ section .text
                 mov dword [rax + 8], 650
                 mov dword [rax + 12], 650
 
+                ; custom font
+                mov ecx, 48 ; height (0 = default)
+                mov edx, 0 ; width (0 = default)
+                mov r8d, 0 ; escapement
+                mov r9d, 0 ; orientation
+                mov [rsp + 32], 0 ; font weight
+                mov [rsp + 40], 0 ; italics
+                mov [rsp + 48], 0 ; underlined
+                mov [rsp + 56], 0 ; strikethrough
+                mov [rsp + 64], 1 ; character set (1 = default)
+                mov [rsp + 72], 0 ; how the os should select the font (0 = default)
+                mov [rsp + 80], 0 ; what the os should do if the text is clipped by its text box
+                mov [rsp + 88], 5 ; what quality to use (best = 5, default = 0)
+                mov [rsp + 96], 0x0 | 0x30 ; the spacing and style of font used (roman/swiss/modern/script)
+                lea rax, [font]
+                mov [rsp + 104], rax ; font name
+                call CreateFontA
+                mov rbp, rax
+
                 mov rcx, rbx
-                lea rdx, [window_name]
+                mov rdx, rbp
+                call SelectObject
+                mov rsi, rax
+
+                mov rcx, rbx
+                lea rdx, [window_name] ; string to draw
                 mov r8d, -1
                 lea r9, [rectstruct]
                 mov dword [rsp + 32], 0x1 | 0x4 | 0x20
                 call DrawTextA
+
+                mov rcx, rbx
+                mov rdx, rsi
+                call SelectObject
+
+                mov rcx, rbp
+                call DeleteObject
 
             mov rcx, r12
             lea rdx, [paintstruct]
@@ -349,7 +385,8 @@ section .text
             jmp end_wndproc_main
         
         end_wndproc_main:
-            add rsp, 40
+            add rsp, 112
+            pop rsi
             pop rbp
             pop rbx
             pop r15
