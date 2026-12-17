@@ -18,6 +18,10 @@ extern EndPaint
 extern FillRect
 extern CreateSolidBrush
 extern DeleteObject
+extern SetTextColor
+extern SetBkMode
+extern SetBkColor
+extern DrawTextA
 
 section .data
     cbSize equ 80
@@ -44,7 +48,7 @@ section .bss
     hCursor resq 1
     hbrBackground resq 1
     main_window_handle resq 1
-    msg resq 1
+    msg resq 6
     board resb board_size * board_size
     paintstruct resq 9
     rectstruct resd 4
@@ -269,33 +273,63 @@ section .text
         WM_DESTROY:
             mov ecx, 0
             call PostQuitMessage
+            jmp end_wndproc_main
         
         WM_PAINT:
+            sub rsp, 8
             mov rcx, r12
             lea rdx, [paintstruct]
             call BeginPaint
             mov rbx, rax
 
-            ; set the rectangle coordinates
-            ; top left x, top left y, bottom right x, bottom right y
-            lea rax, [rectstruct]
-            mov dword [rax], 100
-            mov dword [rax + 4], 100
-            mov dword [rax + 8], 900
-            mov dword [rax + 12], 900
+            draw_rectangle:
+                ; set the rectangle coordinates
+                ; top left x, top left y, bottom right x, bottom right y
+                lea rax, [rectstruct]
+                mov dword [rax], 100
+                mov dword [rax + 4], 100
+                mov dword [rax + 8], 900
+                mov dword [rax + 12], 900
 
-            ; set the colour
-            mov rcx, 0x000000ff ; 0x00BBGGRR, why the heck is it rgb backward idk
-            call CreateSolidBrush
-            mov rbp, rax
+                ; set the colour
+                mov rcx, 0x0021211f ; 0x00BBGGRR, why the heck is it rgb backward idk
+                call CreateSolidBrush
+                mov rbp, rax
 
-            mov rcx, rbx
-            lea rdx, [rectstruct]
-            mov r8, rbp
-            call FillRect
+                mov rcx, rbx
+                lea rdx, [rectstruct]
+                mov r8, rbp
+                call FillRect
 
-            mov rcx, rbp
-            call DeleteObject
+                mov rcx, rbp
+                call DeleteObject
+
+            print_text:
+                ; settextcolor
+                ; setbkmode
+                ; setbkcolor
+                ; drawtexta
+                ; deleteobject
+
+                mov rcx, rbx
+                mov rdx, 0x003dd5f5
+                call SetTextColor
+                
+                mov rcx, rbx
+                mov rdx, 1
+                call SetBkMode
+
+                lea rax, [rectstruct]
+                mov dword [rax], 350
+                mov dword [rax + 4], 350
+                mov dword [rax + 8], 650
+                mov dword [rax + 16], 650
+
+                mov rcx, rbx
+                lea rdx, [window_name]
+                mov r8, -1
+                lea r9, [rectstruct]
+                mov dword [rsp + 32], 0x1 | 0x4 | 0x20
 
             mov rcx, r12
             lea rdx, [paintstruct]
@@ -318,6 +352,7 @@ section .text
         end_wndproc_main:
             add rsp, 40
             pop rbp
+            pop rbx
             pop r15
             pop r14
             pop r13
