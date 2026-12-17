@@ -276,7 +276,6 @@ section .text
             jmp end_wndproc_main
         
         WM_PAINT:
-            sub rsp, 8
             mov rcx, r12
             lea rdx, [paintstruct]
             call BeginPaint
@@ -307,9 +306,8 @@ section .text
             print_text:
                 ; settextcolor
                 ; setbkmode
-                ; setbkcolor
+                ; setbkcolor (only if setting text bg colour)
                 ; drawtexta
-                ; deleteobject
 
                 mov rcx, rbx
                 mov rdx, 0x003dd5f5
@@ -323,13 +321,14 @@ section .text
                 mov dword [rax], 350
                 mov dword [rax + 4], 350
                 mov dword [rax + 8], 650
-                mov dword [rax + 16], 650
+                mov dword [rax + 12], 650
 
                 mov rcx, rbx
                 lea rdx, [window_name]
-                mov r8, -1
+                mov r8d, -1
                 lea r9, [rectstruct]
                 mov dword [rsp + 32], 0x1 | 0x4 | 0x20
+                call DrawTextA
 
             mov rcx, r12
             lea rdx, [paintstruct]
