@@ -286,27 +286,14 @@ section .text
             call BeginPaint
             mov rbx, rax
 
-            draw_rectangle:
-                ; set the rectangle coordinates
-                ; top left x, top left y, bottom right x, bottom right y
-                lea rax, [rectstruct]
-                mov dword [rax], 100
-                mov dword [rax + 4], 100
-                mov dword [rax + 8], 900
-                mov dword [rax + 12], 900
-
-                ; set the colour
-                mov rcx, 0x0021211f ; 0x00BBGGRR, why the heck is it rgb backward idk
-                call CreateSolidBrush
-                mov rbp, rax
-
-                mov rcx, rbx
-                lea rdx, [rectstruct]
-                mov r8, rbp
-                call FillRect
-
-                mov rcx, rbp
-                call DeleteObject
+            ; call draw rectangle
+            mov ecx, 350
+            mov edx, 350
+            mov r8d, 300
+            mov r9d, 300
+            mov qword [rsp + 32], 0x0021211f
+            mov [rsp + 40], rbx
+            call draw_rectangle
 
             print_text:
                 ; settextcolor
@@ -394,3 +381,46 @@ section .text
             pop r13
             pop r12
             ret
+
+    ; procedure - draws a rectangle
+    ; ecx - top left x
+    ; edx - top right y
+    ; r8d - length
+    ; r9d - height
+    ; rsp + 32 - colour 0x00BBGGRR
+    ; rsp + 40 - device content handle
+    draw_rectangle:
+        ; set the rectangle coordinates
+        ; top left x, top left y, bottom right x, bottom right y
+        push r12
+        push r13
+        push r14
+        mov r12, [rsp + 64]
+        mov r13, [rsp + 72]
+        sub rsp, 40
+
+        add r8d, ecx
+        add r9d, edx
+        lea rax, [rectstruct]
+        mov dword [rax], ecx
+        mov dword [rax + 4], edx
+        mov dword [rax + 8], r8d
+        mov dword [rax + 12], r9d
+
+        ; set the colour
+        mov rcx, r12
+        call CreateSolidBrush
+        mov r14, rax
+
+        mov rcx, r13
+        lea rdx, [rectstruct]
+        mov r8, r14
+        call FillRect
+
+        mov rcx, r14
+        call DeleteObject
+        add rsp, 40
+        pop r14
+        pop r13
+        pop r12
+        ret
