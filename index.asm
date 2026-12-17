@@ -5,6 +5,7 @@ extern RegisterClassExA
 extern CreateWindowExA
 extern GetModuleHandleA
 extern LoadCursorA
+extern ShowWindow
 
 section .data
     cbSize equ 80
@@ -29,6 +30,7 @@ section .bss
     hInstance resq 1
     hCursor resq 1
     hbrBackground resq 1
+    main_window_handle resq 1
 
 section .text
     global main
@@ -54,6 +56,9 @@ section .text
         lea rax, [WndProc_main]
         mov [rsp + 40], rax
         call create_window
+        mov qword [main_window_handle], rax
+        mov rcx, rax
+        call show_window
         add rsp, 56
         ret
     
@@ -108,12 +113,13 @@ section .text
         add rsp, 40
         ret
     
-    ; procedure - creates a window using existing window class
+    ; function - creates a window using existing window class
     ; rcx = parent window handle
     ; rdx = pointer to window class name
     ; r8 = pointer to window name
     ; r9 = width in px
     ; rsp + 32 = height in px
+    ; returns window handle in rax
     create_window_function:
         mov rax, [rsp + 40]
         sub rsp, 104
@@ -135,14 +141,14 @@ section .text
         add rsp, 104
         ret
     
-    ; procedure - acts as a wrapper when creating windows
+    ; function - acts as a wrapper when creating windows
     ; rcx = parent window handle
     ; rdx = pointer to window class name
     ; r8 = pointer to window name
     ; r9 = width in px
     ; rsp + 32 = height in px
     ; rsp + 40 = wndproc function pointer
-    ; save all these registers before calls!!
+    ; returns window handle in rax
     create_window:
         push rbx
         push r12
@@ -177,6 +183,14 @@ section .text
         pop r12
         pop rbx
         ret
+    
+    ; procedure - shows a window using its handle
+    ; rcx = handle
+    show_window:
+        sub rsp, 40
+        mov rdx, 1
+        call ShowWindow
+        add rsp, 40
     
     WndProc_main:
         ret
