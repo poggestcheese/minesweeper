@@ -10,6 +10,8 @@ extern GetMessageA
 extern TranslateMessage
 extern DispatchMessageA
 extern Sleep
+extern DefWindowProcA
+extern PostQuitMessage
 
 section .data
     cbSize equ 80
@@ -43,8 +45,12 @@ section .text
     main:
         sub rsp, 40
         call initialise
-        mov rcx, 5000
-        call Sleep
+        call message_event_listener
+    
+    message_event_listener:
+        jmp message_event_listener
+    
+    exit_program:
         add rsp, 40
         ret
 
@@ -66,6 +72,7 @@ section .text
         mov qword [main_window_handle], rax
         mov rcx, rax
         call show_window
+        call WndProc_main
         add rsp, 56
         ret
     
@@ -167,8 +174,8 @@ section .text
         mov r15, rdx
         mov rbp, r8
         mov r12, r9
-        mov r13, [rsp + 80]
-        mov r14, [rsp + 88]
+        mov r13, [rsp + 88]
+        mov r14, [rsp + 96]
         sub rsp, 56
 
         mov rcx, r14
@@ -200,17 +207,22 @@ section .text
         add rsp, 40
         ret
     
-    ; procedure - fetches a message such as a click event, saves to msg variable
+    ; procedure - handles messages sent to the window e.g. clicks
     ; rcx = window handle
-    fetch_message:
+    ; rdx = message id
+    ; r8 = message wparam
+    ; r9 = message lparam
+    WndProc_main:
         sub rsp, 40
-        mov rdx, rcx
-        lea rcx, [msg]
-        mov r8, 0
-        mov r9, 0
-        call GetMessageA
+        cmp edx, 0x0002
+        jz wm_destroy
+        call DefWindowProcA
         add rsp, 40
         ret
     
-    WndProc_main:
+    wm_destroy:
+        mov ecx, 0
+        call PostQuitMessage
+
+        add rsp, 40
         ret
