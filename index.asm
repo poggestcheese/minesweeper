@@ -13,6 +13,11 @@ extern Sleep
 extern DefWindowProcA
 extern PostQuitMessage
 extern ExitProcess
+extern BeginPaint
+extern EndPaint
+extern FillRect
+extern CreateSolidBrush
+extern DeleteObject
 
 section .data
     cbSize equ 80
@@ -25,13 +30,13 @@ section .data
     IDC_ARROW equ 32512
     IDC_HAND equ 32651
     COLOR_WINDOW equ 5
-    class_name db "main", 0
-    window_name db "Minesweeper by Chen", 0
     hIconSm equ 0
     CW_USEDEFAULT equ 0x80000000
     nWidth equ 500
     nHeight equ 500
     board_size equ 8
+    class_name db "main", 0
+    window_name db "Minesweeper by Chen", 0
 
 section .bss
     window_class resb 80
@@ -41,6 +46,8 @@ section .bss
     main_window_handle resq 1
     msg resq 1
     board resb board_size * board_size
+    paintstruct resq 9
+    rectstruct resd 4
 
 section .text
     global main
@@ -234,6 +241,17 @@ section .text
     ; r8 = message wparam
     ; r9 = message lparam
     WndProc_main:
+        push r12
+        push r13
+        push r14
+        push r15
+        push rbx ; device content handle
+        push rbp ; brush handle
+        mov r12, rcx
+        mov r13d, edx
+        mov r14, r8
+        mov r15, r9
+
         sub rsp, 40
         cmp edx, 0x0002
         jz WM_DESTROY
@@ -246,24 +264,62 @@ section .text
         cmp edx, 0x0207
         jz WM_MBUTTONDOWN
         call DefWindowProcA
-        jmp end_wndproc
+        jmp end_wndproc_main
 
         WM_DESTROY:
             mov ecx, 0
             call PostQuitMessage
         
         WM_PAINT:
-            ; draw the client area here
+            mov rcx, r12
+            lea rdx, [paintstruct]
+            call BeginPaint
+            mov rbx, rax
+
+            ; set the rectangle coordinates
+            ; top left x, top left y, bottom right x, bottom right y
+            lea rax, [rectstruct]
+            mov dword [rax], 100
+            mov dword [rax + 4], 100
+            mov dword [rax + 8], 900
+            mov dword [rax + 12], 900
+
+            ; set the colour
+            mov rcx, 0x000000ff ; 0x00BBGGRR, why the heck is it rgb backward idk
+            call CreateSolidBrush
+            mov rbp, rax
+
+            mov rcx, rbx
+            lea rdx, [rectstruct]
+            mov r8, rbp
+            call FillRect
+
+            mov rcx, rbp
+            call DeleteObject
+
+            mov rcx, r12
+            lea rdx, [paintstruct]
+            call EndPaint
+
+            jmp end_wndproc_main
         
         WM_LBUTTONDOWN:
             ; add the pressed button effect
+            jmp end_wndproc_main
         
         WM_LBUTTONUP:
             ; reveal the square
+            jmp end_wndproc_main
         
         WM_MBUTTONDOWN:
             ; chording
+            jmp end_wndproc_main
         
-        end_wndproc:
+        end_wndproc_main:
             add rsp, 40
+            pop rbp
+            pop r15
+            pop r14
+            pop r13
+            pop r12
             ret
