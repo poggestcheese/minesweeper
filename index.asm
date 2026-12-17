@@ -31,6 +31,7 @@ section .data
     CW_USEDEFAULT equ 0x80000000
     nWidth equ 500
     nHeight equ 500
+    board_size equ 8
 
 section .bss
     window_class resb 80
@@ -39,6 +40,7 @@ section .bss
     hbrBackground resq 1
     main_window_handle resq 1
     msg resq 1
+    board resb board_size * board_size
 
 section .text
     global main
@@ -228,18 +230,39 @@ section .text
     
     ; procedure - handles messages sent to the window e.g. clicks
     ; rcx = window handle
-    ; rdx = message id
+    ; rdx = message id (what is it? mouse click? etc)
     ; r8 = message wparam
     ; r9 = message lparam
     WndProc_main:
         sub rsp, 40
         cmp edx, 0x0002
-        jz wm_destroy
+        jz WM_DESTROY
+        cmp edx, 0x000f
+        jz WM_PAINT
+        cmp edx, 0x0201
+        jz WM_LBUTTONDOWN
+        cmp edx, 0x0205
+        jz WM_LBUTTONUP
+        cmp edx, 0x0207
+        jz WM_MBUTTONDOWN
         call DefWindowProcA
         jmp end_wndproc
-        wm_destroy:
+
+        WM_DESTROY:
             mov ecx, 0
             call PostQuitMessage
+        
+        WM_PAINT:
+            ; draw the client area here
+        
+        WM_LBUTTONDOWN:
+            ; add the pressed button effect
+        
+        WM_LBUTTONUP:
+            ; reveal the square
+        
+        WM_MBUTTONDOWN:
+            ; chording
         
         end_wndproc:
             add rsp, 40
