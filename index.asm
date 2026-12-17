@@ -12,6 +12,7 @@ extern DispatchMessageA
 extern Sleep
 extern DefWindowProcA
 extern PostQuitMessage
+extern ExitProcess
 
 section .data
     cbSize equ 80
@@ -45,14 +46,32 @@ section .text
     main:
         sub rsp, 40
         call initialise
-        call message_event_listener
-    
-    message_event_listener:
-        jmp message_event_listener
-    
-    exit_program:
-        add rsp, 40
-        ret
+
+        message_loop:
+            lea rcx, [msg]
+            mov rdx, [main_window_handle]
+            mov r8, 0
+            mov r9, 0
+            call GetMessageA
+
+            cmp eax, 0
+            jz exit_program
+            cmp eax, -1
+            jz exit_program
+
+            lea rcx, [msg]
+            call TranslateMessage
+
+            lea rcx, [msg]
+            call DispatchMessageA
+
+            jmp message_loop
+
+        exit_program:
+            add rsp, 40
+            mov rcx, 0
+            call ExitProcess
+            ret
 
     ; procedure - wrapper for all initialisation subroutines
     initialise:
@@ -64,15 +83,14 @@ section .text
         mov rcx, 0
         lea rdx, [class_name]
         lea r8, [window_name]
-        mov r9, 100
-        mov [rsp + 32], 100
+        mov r9, 1000
+        mov [rsp + 32], 1000
         lea rax, [WndProc_main]
         mov [rsp + 40], rax
         call create_window
         mov qword [main_window_handle], rax
         mov rcx, rax
         call show_window
-        call WndProc_main
         add rsp, 56
         ret
     
@@ -217,12 +235,11 @@ section .text
         cmp edx, 0x0002
         jz wm_destroy
         call DefWindowProcA
-        add rsp, 40
-        ret
-    
-    wm_destroy:
-        mov ecx, 0
-        call PostQuitMessage
-
-        add rsp, 40
-        ret
+        jmp end_wndproc
+        wm_destroy:
+            mov ecx, 0
+            call PostQuitMessage
+        
+        end_wndproc:
+            add rsp, 40
+            ret
