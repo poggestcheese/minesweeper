@@ -17,8 +17,8 @@ section .data
     IDC_ARROW equ 32512
     IDC_HAND equ 32651
     COLOR_WINDOW equ 5
-    lpszClassName db "main", 0
-    lpWindowName db "Minesweeper by Chen", 0
+    class_name db "main", 0
+    window_name db "Minesweeper by Chen", 0
     hIconSm equ 0
     CW_USEDEFAULT equ 0x80000000
     nWidth equ 500
@@ -42,12 +42,20 @@ section .text
 
     ; procedure - wrapper for all initialisation subroutines
     initialise:
-        sub rsp, 40
+        sub rsp, 56
         call initialise_hInstance
         call initialise_hCursor
         call initialise_hbrBackground
+
+        mov rcx, 0
+        lea rdx, [class_name]
+        lea r8, [window_name]
+        mov r9, 500
+        mov [rsp + 32], 500
+        lea rax, [WndProc_main]
+        mov [rsp + 40], rax
         call create_window
-        add rsp, 40
+        add rsp, 56
         ret
     
     ; procedure - gets the handle of an instance
@@ -79,13 +87,14 @@ section .text
         ret
 
     ; procedure - creates a window class with fields populated by constants defined earlier
+    ; rcx = wndproc function pointer
+    ; rdx = window class name pointer
     create_window_class:
         sub rsp, 40
-        mov rax, 0
+        mov qword [window_class + 64], rdx
         mov dword [window_class], cbSize
         mov dword [window_class + 4], style
-        lea rax, [WndProc]
-        mov qword [window_class + 8], rax
+        mov qword [window_class + 8], rcx
         mov dword [window_class + 16], cbClsExtra
         mov dword [window_class + 20], cbWndExtra
         mov rax, [hInstance]
@@ -96,8 +105,6 @@ section .text
         mov rax, [hbrBackground]
         mov qword [window_class + 48], rax
         mov qword [window_class + 56], 0
-        lea rax, [lpszClassName]
-        mov qword [window_class + 64], rax
         mov qword [window_class + 72], hIconSm
 
         lea rcx, [window_class]
@@ -105,22 +112,20 @@ section .text
         add rsp, 40
         ret
     
-    ; procedure - creates a 
+    ; procedure - creates a window using existing window class
     ; rcx = parent window handle
-    ; rdx = width in px
-    ; r8 = height in px
+    ; rdx = pointer to window class name
+    ; r8 = pointer to window name
+    ; r9 = width in px
+    ; rsp + 32 = height in px
     create_window_function:
         sub rsp, 104
         mov [rsp + 64], rcx
-        mov [rsp + 48], rdx
-        mov [rsp + 56], r8
-        mov ecx, 0
-        mov rdx, 0
-        mov r8, 0
-        mov r9d, 0
+        mov [rsp + 48], r9
+        mov rax, [rsp + 32]
+        mov [rsp + 56], rax
+
         mov ecx, dwExStyle
-        lea rdx, [lpszClassName]
-        lea r8, [lpWindowName]
         mov r9d, WS_OVERLAPPEDWINDOW
         mov [rsp + 32], CW_USEDEFAULT
         mov [rsp + 40], CW_USEDEFAULT
@@ -133,16 +138,49 @@ section .text
         add rsp, 104
         ret
     
+    ; procedure - acts as a wrapper when creating windows
+    ; rcx = parent window handle
+    ; rdx = pointer to window class name
+    ; r8 = pointer to window name
+    ; r9 = width in px
+    ; rsp + 32 = height in px
+    ; rsp + 40 = wndproc function pointer
+    ; save all these registers before calls!!
     create_window:
-        sub rsp, 40
+        push rbx
+        push r10
+        push r11
+        push r12
+        push r13
+        push r14
+        sub rsp, 56
+
+        mov rbx, rcx
+        mov r10, rdx
+        mov r11, r8
+        mov r12, r9
+        mov r13, [rsp + 32]
+        mov r14, [rsp + 40]
+
+        mov rcx, r14
+        mov rdx, r10
         call create_window_class
 
-        mov rcx, 0
-        mov rdx, 500
-        mov r8, 500
+        mov rcx, rbx
+        mov rdx, r10
+        mov r8, r11
+        mov r9, r12
+        mov [rsp + 32], r13
         call create_window_function
-        add rsp, 40
+
+        add rsp, 56
+        pop r14
+        pop r13
+        pop r12
+        pop r11
+        pop r10
+        pop rbx
         ret
     
-    WndProc:
+    WndProc_main:
         ret
