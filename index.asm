@@ -81,9 +81,9 @@ section .text
             jmp message_loop
 
         exit_program:
-            add rsp, 40
             mov rcx, 0
             call ExitProcess
+            add rsp, 40
             ret
 
     ; procedure - wrapper for all initialisation subroutines
