@@ -18,7 +18,7 @@ section .data
     IDC_HAND equ 32651
     COLOR_WINDOW equ 5
     lpszClassName db "main", 0
-    lpWindowName db "Minesweeper by Chen"
+    lpWindowName db "Minesweeper by Chen", 0
     hIconSm equ 0
     CW_USEDEFAULT equ 0x80000000
     nWidth equ 500
@@ -46,7 +46,7 @@ section .text
         call initialise_hInstance
         call initialise_hCursor
         call initialise_hbrBackground
-        call create_window_class
+        call create_window
         add rsp, 40
         ret
     
@@ -96,7 +96,8 @@ section .text
         mov rax, [hbrBackground]
         mov qword [window_class + 48], rax
         mov qword [window_class + 56], 0
-        mov qword [window_class + 64], lpszClassName
+        lea rax, [lpszClassName]
+        mov qword [window_class + 64], rax
         mov qword [window_class + 72], hIconSm
 
         lea rcx, [window_class]
@@ -113,10 +114,10 @@ section .text
         mov [rsp + 64], rcx
         mov [rsp + 48], rdx
         mov [rsp + 56], r8
-        mov rcx, 0
+        mov ecx, 0
         mov rdx, 0
         mov r8, 0
-        mov r9, 0
+        mov r9d, 0
         mov ecx, dwExStyle
         lea rdx, [lpszClassName]
         lea r8, [lpWindowName]
@@ -135,6 +136,10 @@ section .text
     create_window:
         sub rsp, 40
         call create_window_class
+
+        mov rcx, 0
+        mov rdx, 500
+        mov r8, 500
         call create_window_function
         add rsp, 40
         ret
