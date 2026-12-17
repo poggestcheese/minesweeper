@@ -2,7 +2,7 @@
 chcp 65001 >nul
 
 nasm -f win64 index.asm -o index.obj
-gcc index.obj -o index.exe
+gcc index.obj -o index.exe -lgdi32
 
 echo Compilation succeeded
 index.exe
