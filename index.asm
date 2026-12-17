@@ -84,7 +84,8 @@ section .text
         lea rdx, [class_name]
         lea r8, [window_name]
         mov r9, 1000
-        mov [rsp + 32], 1000
+        mov rax, 1000
+        mov qword [rsp + 32], rax
         lea rax, [WndProc_main]
         mov [rsp + 40], rax
         call create_window
