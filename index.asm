@@ -36,7 +36,6 @@ section .text
     main:
         sub rsp, 40
         call initialise
-        call create_window
         add rsp, 40
         ret
 
@@ -70,9 +69,6 @@ section .text
     ; procedure - sets the cursor of a window class to the normal arrow
     initialise_hCursor:
         sub rsp, 40
-        mov rcx, 0
-        mov rdx, 0
-
         mov rcx, 0
         mov rdx, IDC_ARROW
         call LoadCursorA
@@ -119,11 +115,12 @@ section .text
     ; r9 = width in px
     ; rsp + 32 = height in px
     create_window_function:
+        mov rax, [rsp + 40]
         sub rsp, 104
+
+        mov [rsp + 56], rax
         mov [rsp + 64], rcx
         mov [rsp + 48], r9
-        mov rax, [rsp + 32]
-        mov [rsp + 56], rax
 
         mov ecx, dwExStyle
         mov r9d, WS_OVERLAPPEDWINDOW
@@ -148,37 +145,36 @@ section .text
     ; save all these registers before calls!!
     create_window:
         push rbx
-        push r10
-        push r11
         push r12
         push r13
         push r14
+        push r15
+        push rbp
+        mov rbx, rcx
+        mov r15, rdx
+        mov rbp, r8
+        mov r12, r9
+        mov r13, [rsp + 88]
+        mov r14, [rsp + 96]
         sub rsp, 56
 
-        mov rbx, rcx
-        mov r10, rdx
-        mov r11, r8
-        mov r12, r9
-        mov r13, [rsp + 32]
-        mov r14, [rsp + 40]
-
         mov rcx, r14
-        mov rdx, r10
+        mov rdx, r15
         call create_window_class
 
         mov rcx, rbx
-        mov rdx, r10
-        mov r8, r11
+        mov rdx, r15
+        mov r8, rbp
         mov r9, r12
         mov [rsp + 32], r13
         call create_window_function
 
         add rsp, 56
+        pop rbp
+        pop r15
         pop r14
         pop r13
         pop r12
-        pop r11
-        pop r10
         pop rbx
         ret
     
