@@ -6,6 +6,10 @@ extern CreateWindowExA
 extern GetModuleHandleA
 extern LoadCursorA
 extern ShowWindow
+extern GetMessageA
+extern TranslateMessage
+extern DispatchMessageA
+extern Sleep
 
 section .data
     cbSize equ 80
@@ -31,6 +35,7 @@ section .bss
     hCursor resq 1
     hbrBackground resq 1
     main_window_handle resq 1
+    msg resq 1
 
 section .text
     global main
@@ -38,6 +43,8 @@ section .text
     main:
         sub rsp, 40
         call initialise
+        mov rcx, 5000
+        call Sleep
         add rsp, 40
         ret
 
@@ -51,8 +58,8 @@ section .text
         mov rcx, 0
         lea rdx, [class_name]
         lea r8, [window_name]
-        mov r9, 500
-        mov [rsp + 32], 500
+        mov r9, 100
+        mov [rsp + 32], 100
         lea rax, [WndProc_main]
         mov [rsp + 40], rax
         call create_window
@@ -67,7 +74,7 @@ section .text
         sub rsp, 40
         mov rcx, 0
         call GetModuleHandleA
-        mov [hInstance], rax
+        mov qword [hInstance], rax
         add rsp, 40
         ret
     
@@ -130,9 +137,9 @@ section .text
 
         mov ecx, dwExStyle
         mov r9d, WS_OVERLAPPEDWINDOW
-        mov [rsp + 32], CW_USEDEFAULT
-        mov [rsp + 40], CW_USEDEFAULT
-        mov [rsp + 72], 0
+        mov dword [rsp + 32], CW_USEDEFAULT
+        mov dword [rsp + 40], CW_USEDEFAULT
+        mov qword [rsp + 72], 0
         mov rax, [hInstance]
         mov [rsp + 80], rax
         mov [rsp + 88], 0
@@ -160,8 +167,8 @@ section .text
         mov r15, rdx
         mov rbp, r8
         mov r12, r9
-        mov r13, [rsp + 88]
-        mov r14, [rsp + 96]
+        mov r13, [rsp + 80]
+        mov r14, [rsp + 88]
         sub rsp, 56
 
         mov rcx, r14
@@ -185,12 +192,25 @@ section .text
         ret
     
     ; procedure - shows a window using its handle
-    ; rcx = handle
+    ; rcx = window handle
     show_window:
         sub rsp, 40
         mov rdx, 1
         call ShowWindow
         add rsp, 40
+        ret
+    
+    ; procedure - fetches a message such as a click event, saves to msg variable
+    ; rcx = window handle
+    fetch_message:
+        sub rsp, 40
+        mov rdx, rcx
+        lea rcx, [msg]
+        mov r8, 0
+        mov r9, 0
+        call GetMessageA
+        add rsp, 40
+        ret
     
     WndProc_main:
         ret
