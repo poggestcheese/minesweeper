@@ -97,9 +97,11 @@ section .text
     initialise:
         sub rsp, 56
         mov qword [bomb_nextfree], 0
+
         call initialise_hInstance
         call initialise_hCursor
         call initialise_hbrBackground
+        call initialise_board
 
         mov rcx, 0
         lea rdx, [class_name]
@@ -110,9 +112,11 @@ section .text
         lea rax, [WndProc_main]
         mov [rsp + 40], rax
         call create_window
+
         mov qword [main_window_handle], rax
         mov rcx, rax
         call show_window
+
         add rsp, 56
         ret
     
@@ -149,6 +153,72 @@ section .text
         add rsp, 40
         ret
     
+    calc_adjacents:
+        ; go through each number in the bomb_pointers buffer
+        ; check if bomb position is on a wall or corner:
+        ; move bomb position value to rcx
+        ; if rcx mod board_size == 0 its on left wall
+        ; if rcx mod board_size == board_size - 1 its on right wall
+        ; if rcx < board_size its on top wall
+        ; if rcx >= board_size * board_size - board_size its on bottom wall
+        ; increment all the squares it touches by 1 in the board buffer
+    
+    ; function - checks whether bomb is on the left wall
+    ; rcx = position
+    ; returns 0 (false) or 1 (true) in rax
+    check_if_bomb_is_on_left_wall:
+        mov rax, rcx
+        mov r8, board_size
+        div r8
+        cmp rdx, 0
+        jz end_left_wall_bomb_check
+        mov rax, 0
+        ret
+        end_left_wall_bomb_check:
+            mov rax, 1
+            ret
+    
+    ; function - checks whether bomb is on the right wall
+    ; rcx = position
+    ; returns 0 (false) or 1 (true) in rax
+    check_if_bomb_is_on_right_wall:
+        mov rax, rcx
+        mov r8, board_size
+        div r8
+        cmp rdx, board_size - 1
+        jz end_right_wall_bomb_check
+        mov rax, 0
+        ret
+        end_right_wall_bomb_check:
+            mov rax, 1
+            ret
+    
+    ; function - checks whether bomb is on the top wall
+    ; rcx = position
+    ; returns 0 (false) or 1 (true) in rax
+    check_if_bomb_is_on_top_wall:
+        cmp rcx, board_size
+        jb end_top_wall_bomb_check
+        mov rax, 0
+        ret
+        end_top_wall_bomb_check:
+            mov rax, 1
+            ret
+        ret
+    
+    ; function - checks whether bomb is on the bottom wall
+    ; rcx = position
+    ; returns 0 (false) or 1 (true) in rax
+    check_if_bomb_is_on_bottom_wall:
+        cmp rcx, board_size * board_size - board_size
+        jae end_bottom_wall_bomb_check
+        mov rax, 0
+        ret
+        end_bottom_wall_bomb_check:
+            mov rax, 1
+            ret
+        ret
+
     ; procedure - places the mines in random places
     place_mines:
         ; calculate number of mines to place
