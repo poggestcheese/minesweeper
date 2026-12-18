@@ -161,7 +161,55 @@ section .text
         ; if rcx mod board_size == board_size - 1 its on right wall
         ; if rcx < board_size its on top wall
         ; if rcx >= board_size * board_size - board_size its on bottom wall
+        ; put all wall check results into r12 (left), r13 (right), r14 (top), r15 (bottom)
+        ; if r12 and r14 are 1, top left corner, r13 and r14 top right etc, break into corner-specific functions
+        ; check if any of the results are 1, if so break into a wall-specific function
         ; increment all the squares it touches by 1 in the board buffer
+
+        push rbx ; current position in buffer
+        push rbp ; start of buffer
+        push r12 ; left check
+        push r13 ; right check
+        push r14 ; top check
+        push r15 ; bottom check
+        sub rsp, 40
+
+        lea rbp, [bomb_pointers]
+        lea rbx, [bomb_pointers]
+        check_bomb_pointer:
+            mov rcx, [bomb_nextfree]
+            add rcx, rbp
+            cmp rbx, rcx
+            jz end_adjacent_calculations
+
+            mov rcx, [rbp]
+            call check_if_bomb_is_on_left_wall
+            mov r12, rax
+
+            mov rcx, [rbp]
+            call check_if_bomb_is_on_right_wall
+            mov r13, rax
+
+            mov rcx, [rbp]
+            call check_if_bomb_is_on_top_wall
+            mov r14, rax
+
+            mov rcx, [rbp]
+            call check_if_bomb_is_on_bottom_wall
+            mov r15, rax
+
+            add rbx, 8
+            jmp check_bomb_pointer
+
+        end_adjacent_calculations:
+            add rsp, 40
+            pop r15
+            pop r14
+            pop r13
+            pop r12
+            pop rbp
+            pop rbx
+            ret
     
     ; function - checks whether bomb is on the left wall
     ; rcx = position
