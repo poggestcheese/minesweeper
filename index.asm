@@ -44,6 +44,7 @@ section .data
     class_name db "main", 0
     window_name db "Minesweeper by Chen", 0
     font db "Dubai", 0
+    mine_density equ 15 ; 0-100
 
 section .bss
     window_class resb 80
@@ -139,6 +140,16 @@ section .text
     
     ; procedure - places the mines in random places
     place_mines:
+        ; calculate number of mines to place
+        ; store mines placed counter in rbx
+        ; set upper bound to board_size squared - 1 (max index)
+        ; in a loop:
+        ; check if counter is equal to number of mines to place
+        ; generate number between 0 and upper bound
+        ; check if there is a bomb already there
+        ; if so reroll without incrementing counter
+        ; place bomb there
+        ; increment counter
         
 
     ; function - get a random integer within specified range
@@ -164,6 +175,8 @@ section .text
         div r13
         mov rax, rdx
         add rax, r12
+        pop r13
+        pop r12
         ret
 
     ; procedure - creates a window class with fields populated by constants defined earlier
