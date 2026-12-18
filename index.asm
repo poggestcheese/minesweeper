@@ -299,7 +299,8 @@ section .text
             mov r9d, 300
             mov [rsp + 32], 0x003dd5f5
             mov [rsp + 40], rbx
-            lea [rsp + 48], [window_name]
+            lea rax, [window_name]
+            mov [rsp + 48], rax
             mov [rsp + 56], 48
             call display_text
 
@@ -332,7 +333,7 @@ section .text
 
     ; procedure - draws a rectangle
     ; ecx - top left x
-    ; edx - top right y
+    ; edx - top left y
     ; r8d - length
     ; r9d - height
     ; rsp + 32 - colour 0x00BBGGRR
@@ -345,7 +346,7 @@ section .text
         push r14
         mov r12, [rsp + 64]
         mov r13, [rsp + 72]
-        sub rsp, 40
+        sub rsp, 32
 
         add r8d, ecx
         add r9d, edx
@@ -367,7 +368,7 @@ section .text
 
         mov rcx, r14
         call DeleteObject
-        add rsp, 40
+        add rsp, 32
         pop r14
         pop r13
         pop r12
@@ -438,7 +439,7 @@ section .text
         mov dword [rsp + 88], 5 ; what quality to use (best = 5, default = 0)
         mov dword [rsp + 96], 0x0 | 0x30 ; the spacing and style of font used (roman/swiss/modern/script)
         lea rax, [font]
-        mov dword [rsp + 104], rax ; font name
+        mov qword [rsp + 104], rax ; font name
         call CreateFontA
         mov rbx, rax
 
