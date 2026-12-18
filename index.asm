@@ -150,7 +150,42 @@ section .text
         ; if so reroll without incrementing counter
         ; place bomb there
         ; increment counter
-        
+        push rbx ; mines placed
+        push rbp ; mines to place
+        push rsi ; maximum memory offset from board
+        sub rsp, 32
+
+        mov rbx, 0
+        lea rdi, [board]
+        mov rsi, board_size * board_size
+        dec rsi
+        mov rax, rsi
+        mov rcx, mine_density
+        mul rcx
+        xor rdx, rdx
+        mov rcx, 100
+        div rcx
+        mov rbp, rax
+
+        place_mine:
+            cmp rbx, rbp
+            jz end_mine_placing
+            mov rcx, 0
+            mov rdx, rsi
+            call randint
+            mov rcx, [board + rax]
+            cmp rcx, 9 ; 9 is a bomb
+            jz place_mine
+            mov byte [board + rax], 9
+            inc rbx
+            jmp place_mine
+
+        end_mine_placing:
+            add rsp, 32
+            pop rsi
+            pop rbp
+            pop rbx
+            ret
 
     ; function - get a random integer within specified range
     ; rcx - lower bound
