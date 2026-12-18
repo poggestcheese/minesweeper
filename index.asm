@@ -293,11 +293,11 @@ section .text
             mov [rsp + 40], rbx
             call draw_rectangle
 
-            mov ecx, 350
-            mov edx, 350
-            mov r8d, 300
-            mov r9d, 300
-            mov [rsp + 32], 0x003dd5f5
+            mov ecx, 450
+            mov edx, 450
+            mov r8d, 100
+            mov r9d, 100
+            mov qword [rsp + 32], 0x003dd5f5
             mov [rsp + 40], rbx
             lea rax, [window_name]
             mov [rsp + 48], rax
@@ -437,10 +437,12 @@ section .text
         mov dword [rsp + 72], 0 ; how the os should select the font (0 = default)
         mov dword [rsp + 80], 0 ; what the os should do if the text is clipped by its text box
         mov dword [rsp + 88], 5 ; what quality to use (best = 5, default = 0)
-        mov dword [rsp + 96], 0x0 | 0x30 ; the spacing and style of font used (roman/swiss/modern/script)
+        mov dword [rsp + 96], 0x0 | 0x20 ; the spacing and style of font used (roman/swiss/modern/script)
         lea rax, [font]
         mov qword [rsp + 104], rax ; font name
         call CreateFontA
+        cmp rax, 0
+        jz poo
         mov rbx, rax
 
         mov rcx, rsi
@@ -461,6 +463,15 @@ section .text
 
         mov rcx, rbx
         call DeleteObject
+
+        poo:
+            mov ecx, 0
+            mov edx, 0
+            mov r8d, 100
+            mov r9d, 100
+            mov dword [rsp + 32], 0x00000000
+            mov [rsp + 40], rsi
+            call draw_rectangle
 
         add rsp, 120
         pop rbp
