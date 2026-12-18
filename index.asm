@@ -289,14 +289,14 @@ section .text
             increment_bottom_in_top_left_corner:
                 mov rcx, [rbx + board_size]
                 cmp rcx, 9 ; if it is, skip to doing bottom right
-                jz increment_bottom_right_in_top_right_corner
+                jz increment_bottom_right_in_top_left_corner
                 inc rcx
                 mov byte [rbx + board_size], rcx
             
             increment_bottom_right_in_top_left_corner:
                 mov rcx, [rbx + board_size + 1]
                 cmp rcx, 9 ; if it is, skip to doing bottom right
-                jz increment_right_in_top_right_corner
+                jz increment_right_in_top_left_corner
                 inc rcx
                 mov byte [rbx + board_size + 1], rcx
             
@@ -312,16 +312,70 @@ section .text
         calculate_top_right_corner:
             ; increment bottom, bottom left, left
             ; check if the value is 9 beforehand
+            increment_bottom_in_top_right_corner:
+                mov rcx, [rbx + board_size]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_left_in_top_right_corner
+                inc rcx
+                mov byte [rbx + board_size], rcx
+            increment_bottom_left_in_top_right_corner:
+                mov rcx, [rbx + board_size - 1]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz increment_left_in_top_right_corner
+                inc rcx
+                mov byte [rbx + board_size - 1], rcx
+            increment_left_in_top_right_corner:
+                mov rcx, [rbx - 1]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz finish_bomb_incrementations
+                inc rcx
+                mov byte [rbx - 1], rcx
             jmp finish_bomb_incrementations
         
         calculate_bottom_left_corner:
             ; increment top, top right, right
             ; check if the value is 9 beforehand
+            increment_top_in_bottom_left_corner:
+                mov rcx, [rbx - board_size]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz increment_top_right_in_bottom_left_corner
+                inc rcx
+                mov byte [rbx - board_size], rcx
+            increment_top_right_in_bottom_left_corner:
+                mov rcx, [rbx - board_size + 1]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz increment_right_in_bottom_left_corner
+                inc rcx
+                mov byte [rbx - board_size + 1], rcx
+            increment_right_in_bottom_left_corner:
+                mov rcx, [rbx + 1]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz finish_bomb_incrementations
+                inc rcx
+                mov byte [rbx + 1], rcx
             jmp finish_bomb_incrementations
         
         calculate_bottom_right_corner:
             ; increment top, top left, left
             ; check if the value is 9 beforehand
+            increment_top_in_bottom_right_corner:
+                mov rcx, [rbx - board_size]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz increment_top_left_in_bottom_right_corner
+                inc rcx
+                mov byte [rbx - board_size], rcx
+            increment_top_left_in_bottom_right_corner:
+                mov rcx, [rbx - board_size - 1]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz increment_left_in_bottom_right_corner
+                inc rcx
+                mov byte [rbx - board_size - 1], rcx
+            increment_left_in_bottom_right_corner:
+                mov rcx, [rbx - 1]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz finish_bomb_incrementations
+                inc rcx
+                mov byte [rbx - 1], rcx
             jmp finish_bomb_incrementations
 
         calculate_left_wall:
