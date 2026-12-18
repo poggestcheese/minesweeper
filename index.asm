@@ -182,16 +182,16 @@ section .text
             cmp rbx, rcx
             jz end_adjacent_calculations
 
-            mov rcx, [rbp]
+            mov rcx, [rbx]
             call check_if_bomb_is_on_left_wall
             mov r12, rax
-            mov rcx, [rbp]
+            mov rcx, [rbx]
             call check_if_bomb_is_on_right_wall
             mov r13, rax
-            mov rcx, [rbp]
+            mov rcx, [rbx]
             call check_if_bomb_is_on_top_wall
             mov r14, rax
-            mov rcx, [rbp]
+            mov rcx, [rbx]
             call check_if_bomb_is_on_bottom_wall
             mov r15, rax
 
@@ -231,6 +231,7 @@ section .text
         check_if_bomb_is_on_left_wall:
             mov rax, rcx
             mov r8, board_size
+            xor rdx, rdx
             div r8
             cmp rdx, 0
             jz end_left_wall_bomb_check
@@ -246,6 +247,7 @@ section .text
         check_if_bomb_is_on_right_wall:
             mov rax, rcx
             mov r8, board_size
+            xor rdx, rdx
             div r8
             cmp rdx, board_size - 1
             jz end_right_wall_bomb_check
@@ -284,6 +286,27 @@ section .text
         calculate_top_left_corner:
             ; increment bottom, bottom right, right
             ; check if the value is 9 beforehand
+            increment_bottom_in_top_left_corner:
+                mov rcx, [rbx + board_size]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_right_in_top_right_corner
+                inc rcx
+                mov byte [rbx + board_size], rcx
+            
+            increment_bottom_right_in_top_left_corner:
+                mov rcx, [rbx + board_size + 1]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz increment_right_in_top_right_corner
+                inc rcx
+                mov byte [rbx + board_size + 1], rcx
+            
+            increment_right_in_top_left_corner:
+                mov rcx, [rbx + 1]
+                cmp rcx, 9 ; if it is, skip to doing bottom right
+                jz finish_bomb_incrementations
+                inc rcx
+                mov byte [rbx + 1], rcx
+
             jmp finish_bomb_incrementations
         
         calculate_top_right_corner:
@@ -359,7 +382,6 @@ section .text
         sub rsp, 32
 
         mov rbx, 0
-        lea rdi, [board]
         mov rsi, board_size * board_size
         dec rsi
         mov rax, rsi
@@ -376,7 +398,7 @@ section .text
             mov rcx, 0
             mov rdx, rsi
             call randint
-            mov rcx, [board + rax]
+            movzx rcx, byte [board + rax]
             cmp rcx, 9 ; 9 is a bomb
             jz place_mine
             mov byte [board + rax], 9
