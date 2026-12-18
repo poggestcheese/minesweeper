@@ -198,6 +198,45 @@ section .text
             call check_if_bomb_is_on_bottom_wall
             mov r15, rax
 
+            mov rax, r14
+            and rax, r12
+            cmp rax, 1
+            jz calculate_top_left_corner
+
+            mov rax, r14
+            and rax, r13
+            cmp rax, 1
+            jz calculate_top_right_corner
+
+            mov rax, r15
+            and rax, r12
+            cmp rax, 1
+            jz calculate_bottom_left_corner
+
+            mov rax, r15
+            and rax, r13
+            cmp rax, 1
+            jz calculate_bottom_right_corner
+            ; calculate walls
+            ; calculate central
+
+        calculate_top_left_corner:
+            ; increment bottom, bottom right, right
+            jmp finish_bomb_incrementations
+        
+        calculate_top_right_corner:
+            ; increment bottom, bottom left, left
+            jmp finish_bomb_incrementations
+        
+        calculate_bottom_left_corner:
+            ; increment top, top right, right
+            jmp finish_bomb_incrementations
+        
+        calculate_bottom_right_corner:
+            ; increment top, top left, left
+            jmp finish_bomb_incrementations
+        
+        finish_bomb_incrementations:
             add rbx, 8
             jmp check_bomb_pointer
 
