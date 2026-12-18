@@ -57,6 +57,8 @@ section .bss
     paintstruct resq 9
     rectstruct resd 4
     hfont resq 1
+    bomb_pointers resq board_size * board_size * mine_density / 100 ; offsets from start of board of where bombs are
+    bomb_nextfree resq 1 ; offset of bomb_pointers where there is another free space
 
 section .text
     global main
@@ -94,6 +96,7 @@ section .text
     ; procedure - wrapper for all initialisation subroutines
     initialise:
         sub rsp, 56
+        mov qword [bomb_nextfree], 0
         call initialise_hInstance
         call initialise_hCursor
         call initialise_hbrBackground
@@ -138,6 +141,14 @@ section .text
         mov qword [hbrBackground], COLOR_WINDOW + 1
         ret
     
+    ; procedure - sets up the board
+    initialise_board:
+        sub rsp, 40
+        call place_mines
+        call calc_adjacents
+        add rsp, 40
+        ret
+    
     ; procedure - places the mines in random places
     place_mines:
         ; calculate number of mines to place
@@ -149,6 +160,7 @@ section .text
         ; check if there is a bomb already there
         ; if so reroll without incrementing counter
         ; place bomb there
+        ; append to bomb_pointers
         ; increment counter
         push rbx ; mines placed
         push rbp ; mines to place
@@ -177,6 +189,12 @@ section .text
             cmp rcx, 9 ; 9 is a bomb
             jz place_mine
             mov byte [board + rax], 9
+            lea rcx, [bomb_pointers]
+            add rcx, [bomb_nextfree]
+            mov [rcx], rax
+            mov rcx, [bomb_nextfree]
+            add rcx, 8
+            mov qword [bomb_nextfree], rcx
             inc rbx
             jmp place_mine
 
