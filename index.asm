@@ -301,7 +301,7 @@ section .text
             mov [rsp + 40], rbx
             lea rax, [window_name]
             mov [rsp + 48], rax
-            mov [rsp + 56], 48
+            mov dword [rsp + 56], 20
             call display_text
 
             mov rcx, r12
@@ -425,7 +425,7 @@ section .text
         mov dword [rax + 12], ecx
 
         ; custom font
-        mov ecx, ebp ; height (0 = default)
+        mov ecx, ebp ; height (0 = default) ebp
         mov edx, 0 ; width (0 = default)
         mov r8d, 0 ; escapement
         mov r9d, 0 ; orientation
@@ -441,8 +441,6 @@ section .text
         lea rax, [font]
         mov qword [rsp + 104], rax ; font name
         call CreateFontA
-        cmp rax, 0
-        jz poo
         mov rbx, rax
 
         mov rcx, rsi
@@ -463,15 +461,6 @@ section .text
 
         mov rcx, rbx
         call DeleteObject
-
-        poo:
-            mov ecx, 0
-            mov edx, 0
-            mov r8d, 100
-            mov r9d, 100
-            mov dword [rsp + 32], 0x00000000
-            mov [rsp + 40], rsi
-            call draw_rectangle
 
         add rsp, 120
         pop rbp
