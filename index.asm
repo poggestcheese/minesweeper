@@ -254,14 +254,12 @@ section .text
         push r14
         push r15
         push rbx ; device content handle
-        push rbp ; object handle
-        push rsi ; previous font handle
         mov r12, rcx
         mov r13d, edx
         mov r14, r8
         mov r15, r9
 
-        sub rsp, 112
+        sub rsp, 64
         cmp edx, 0x0002
         jz WM_DESTROY
         cmp edx, 0x000f
@@ -295,63 +293,15 @@ section .text
             mov [rsp + 40], rbx
             call draw_rectangle
 
-            print_text:
-                ; settextcolor
-                ; setbkmode
-                ; setbkcolor (only if setting text bg colour)
-                ; drawtexta
-
-                mov rcx, rbx
-                mov rdx, 0x003dd5f5
-                call SetTextColor
-                
-                mov rcx, rbx
-                mov rdx, 1
-                call SetBkMode
-
-                lea rax, [rectstruct]
-                mov dword [rax], 350
-                mov dword [rax + 4], 350
-                mov dword [rax + 8], 650
-                mov dword [rax + 12], 650
-
-                ; custom font
-                mov ecx, 48 ; height (0 = default)
-                mov edx, 0 ; width (0 = default)
-                mov r8d, 0 ; escapement
-                mov r9d, 0 ; orientation
-                mov [rsp + 32], 0 ; font weight
-                mov [rsp + 40], 0 ; italics
-                mov [rsp + 48], 0 ; underlined
-                mov [rsp + 56], 0 ; strikethrough
-                mov [rsp + 64], 1 ; character set (1 = default)
-                mov [rsp + 72], 0 ; how the os should select the font (0 = default)
-                mov [rsp + 80], 0 ; what the os should do if the text is clipped by its text box
-                mov [rsp + 88], 5 ; what quality to use (best = 5, default = 0)
-                mov [rsp + 96], 0x0 | 0x30 ; the spacing and style of font used (roman/swiss/modern/script)
-                lea rax, [font]
-                mov [rsp + 104], rax ; font name
-                call CreateFontA
-                mov rbp, rax
-
-                mov rcx, rbx
-                mov rdx, rbp
-                call SelectObject
-                mov rsi, rax
-
-                mov rcx, rbx
-                lea rdx, [window_name] ; string to draw
-                mov r8d, -1
-                lea r9, [rectstruct]
-                mov dword [rsp + 32], 0x1 | 0x4 | 0x20
-                call DrawTextA
-
-                mov rcx, rbx
-                mov rdx, rsi
-                call SelectObject
-
-                mov rcx, rbp
-                call DeleteObject
+            mov ecx, 350
+            mov edx, 350
+            mov r8d, 300
+            mov r9d, 300
+            mov [rsp + 32], 0x003dd5f5
+            mov [rsp + 40], rbx
+            lea [rsp + 48], [window_name]
+            mov [rsp + 56], 48
+            call display_text
 
             mov rcx, r12
             lea rdx, [paintstruct]
@@ -372,9 +322,7 @@ section .text
             jmp end_wndproc_main
         
         end_wndproc_main:
-            add rsp, 112
-            pop rsi
-            pop rbp
+            add rsp, 64
             pop rbx
             pop r15
             pop r14
@@ -423,4 +371,103 @@ section .text
         pop r14
         pop r13
         pop r12
+        ret
+    
+    ; procedure - displays some text in a text box
+    ; ecx - text box top left x
+    ; edx - text box top left y
+    ; r8d - text box length
+    ; r9d - text box height
+    ; rsp + 32 - text colour
+    ; rsp + 40 - device content handle
+    ; rsp + 48 - pointer to string, must be null-terminated
+    ; rsp + 56 - font size
+    display_text:
+        ; settextcolor
+        ; setbkmode
+        ; drawtexta
+
+        push rbx ; top left x, later the font handle
+        push r12 ; top left y, later stores previously selected object handle
+        push r13 ; length
+        push r14 ; height
+        push r15 ; colour
+        push rsi ; hdc
+        push rdi ; string
+        push rbp ; font size
+        mov ebx, ecx
+        mov r12d, edx
+        mov r13d, r8d
+        mov r14d, r9d
+        mov r15, [rsp + 104]
+        mov rsi, [rsp + 112]
+        mov rdi, [rsp + 120]
+        mov ebp, [rsp + 128]
+        sub rsp, 120
+
+        mov rcx, rsi
+        mov edx, r15d
+        call SetTextColor
+                
+        mov rcx, rsi
+        mov rdx, 1
+        call SetBkMode
+
+        lea rax, [rectstruct]
+        mov dword [rax], ebx
+        mov dword [rax + 4], r12d
+        mov ecx, ebx
+        add ecx, r13d
+        mov dword [rax + 8], ecx
+        mov ecx, r12d
+        add ecx, r14d
+        mov dword [rax + 12], ecx
+
+        ; custom font
+        mov ecx, ebp ; height (0 = default)
+        mov edx, 0 ; width (0 = default)
+        mov r8d, 0 ; escapement
+        mov r9d, 0 ; orientation
+        mov dword [rsp + 32], 0 ; font weight
+        mov dword [rsp + 40], 0 ; italics
+        mov dword [rsp + 48], 0 ; underlined
+        mov dword [rsp + 56], 0 ; strikethrough
+        mov dword [rsp + 64], 1 ; character set (1 = default)
+        mov dword [rsp + 72], 0 ; how the os should select the font (0 = default)
+        mov dword [rsp + 80], 0 ; what the os should do if the text is clipped by its text box
+        mov dword [rsp + 88], 5 ; what quality to use (best = 5, default = 0)
+        mov dword [rsp + 96], 0x0 | 0x30 ; the spacing and style of font used (roman/swiss/modern/script)
+        lea rax, [font]
+        mov dword [rsp + 104], rax ; font name
+        call CreateFontA
+        mov rbx, rax
+
+        mov rcx, rsi
+        mov rdx, rbx
+        call SelectObject
+        mov r12, rax
+
+        mov rcx, rsi
+        mov rdx, rdi ; string to draw
+        mov r8d, -1
+        lea r9, [rectstruct]
+        mov dword [rsp + 32], 0x1 | 0x4 | 0x20
+        call DrawTextA
+
+        mov rcx, rsi
+        mov rdx, r12
+        call SelectObject
+
+        mov rcx, rbx
+        call DeleteObject
+
+        add rsp, 120
+        pop rbp
+        pop rdi
+        pop rsi
+        pop r15
+        pop r14
+        pop r13
+        pop r12
+        pop rbx
         ret
