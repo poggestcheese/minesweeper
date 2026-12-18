@@ -136,6 +136,35 @@ section .text
     initialise_hbrBackground:
         mov qword [hbrBackground], COLOR_WINDOW + 1
         ret
+    
+    ; procedure - places the mines in random places
+    place_mines:
+        
+
+    ; function - get a random integer within specified range
+    ; rcx - lower bound
+    ; rdx - upper bound
+    ; returns random int in rax
+    randint:
+        ; save params
+        ; generate random 64-bit number
+        ; find difference between range (inclusive)
+        ; use that as divisor and perform mod
+        ; add back the lower bound
+        push r12
+        push r13
+        mov r12, rcx
+        mov r13, rdx
+        generate_number:
+            rdrand rax
+            jnc generate_number
+        xor rdx, rdx
+        sub r13, r12
+        inc r13
+        div r13
+        mov rax, rdx
+        add rax, r12
+        ret
 
     ; procedure - creates a window class with fields populated by constants defined earlier
     ; rcx = wndproc function pointer
@@ -283,6 +312,8 @@ section .text
             lea rdx, [paintstruct]
             call BeginPaint
             mov rbx, rax
+
+
 
             ; call draw rectangle
             mov ecx, 350
