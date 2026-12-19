@@ -43,7 +43,7 @@ section .data
     board_size equ 8
     class_name db "main", 0
     window_name db "Minesweeper by Chen", 0
-    font db "Dubai", 0
+    font db "Segoe UI", 0
     mine_density equ 15 ; 0-100
     one db "1", 0
     two db "2", 0
@@ -1033,7 +1033,8 @@ section .text
             mov r8d, 30
             mov r9d, 30
             mov [rsp + 40], r15
-            mov dword [rsp + 56], 16
+            mov dword [rsp + 56], 30
+            mov dword [rsp + 64], 700
             call display_text
             jmp end_square_render
 
@@ -1126,6 +1127,7 @@ section .text
     ; rsp + 40 - device content handle
     ; rsp + 48 - pointer to string, must be null-terminated
     ; rsp + 56 - font size
+    ; rsp + 64 - font weight
     display_text:
         ; settextcolor
         ; setbkmode
@@ -1172,7 +1174,8 @@ section .text
         mov edx, 0 ; width (0 = default)
         mov r8d, 0 ; escapement
         mov r9d, 0 ; orientation
-        mov dword [rsp + 32], 0 ; font weight
+        mov eax, [rsp + 256]
+        mov dword [rsp + 32], eax ; font weight
         mov dword [rsp + 40], 0 ; italics
         mov dword [rsp + 48], 0 ; underlined
         mov dword [rsp + 56], 0 ; strikethrough
