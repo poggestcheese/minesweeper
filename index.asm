@@ -49,6 +49,7 @@ section .bss
     hfont resq 1
     bomb_pointers resq board_size * board_size * mine_density / 100 ; offsets from start of board of where bombs are
     bomb_nextfree resq 1 ; offset of bomb_pointers where there is another free space
+    not_first_press resb 1
 
 section .text
     global main
@@ -772,7 +773,45 @@ section .text
             jge end_wndproc_main
             call get_offset_from_coordinates
             ; get the offset from calling get offset from mouse coordinates
+            first_press_bomb_check:
+                cmp not_first_press, 0
+                ; check that the place that is pressed is not a bomb, if it is redo and check again (loop)
+                jnz exit_first_press_check
+                lea rcx, [board]
+                add rcx, rax
+                mov rcx, [rcx]
+                cmp rcx, 9
+                jnz exit_first_press_check
+                regenerate_map:
+                    mov rax, 0 ; counter
+                    lea rcx, [board]
+                    ; wipe board + bomb_pointers + bomb_nextfree
+                    wipe_board:
+                        mov rdx, board_size * board_size
+                        dec rdx
+                        cmp rax, rdx
+                        jz wipe_bomb_pointers
+                        mov byte [rcx + rax], 67
+                        inc rax
+                        jmp wipe_board
+                    wipe_bomb_pointers:
+                        mov rax, 0
+                        lea rcx, [bomb_pointers]
+                        mov rdx, [bomb_nextfree]
+                        wipe_bomb_pointers_loop:
+                            cmp rax, rdx
+                            jz exit_wipe_bomb_pointers_loop
+                            mov qword [rcx + rax], 0
+                            add rax, 8
+                            jmp wipe_bomb_pointers_loop
+                    exit_wipe_bomb_pointers_loop:
+                        mov qword [bomb_nextfree], 0
+                    call place_mines
+                    call calc_adjacents
+                    jmp first_press_bomb_check
             ; change flag
+            exit_first_press_check:
+                mov byte [not_first_press], 1
             lea rcx, [visibility_flags]
             add rax, rcx
             mov byte [rax], 1
