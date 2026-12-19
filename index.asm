@@ -960,7 +960,7 @@ section .text
             add rax, board_size * board_size
             cmp rax, rbx
             jz end_render
-            mov rcx, [rbx]
+            mov cl, byte [rbx]
             mov edx, r12d
             mov r8d, r13d
             mov r9, rbp
@@ -979,7 +979,7 @@ section .text
             ret
     
     ; procedure - draws a square on part of a minesweeper board
-    ; rcx = number (pass 0 for unexposed)
+    ; cl = number (pass 0 for unexposed)
     ; edx = top left x coordinate
     ; r8d = top right y coordinate
     ; r9 = hdc
@@ -990,7 +990,7 @@ section .text
         push r15 ; hdc
         sub rsp, 72
 
-        mov r12, rcx
+        mov r12b, cl
         mov r13d, edx
         mov r14d, r8d
         mov r15, r9
@@ -1017,25 +1017,25 @@ section .text
         ; check its number and change its colour accordingly
         ; if number is 0 then skip to end
         ; if number is 9 then render a bomb
-        cmp r12, 9
+        cmp r12b, 9
         jz number_bomb
-        cmp r12, 8
+        cmp r12b, 8
         jz number_eight
-        cmp r12, 7
+        cmp r12b, 7
         jz number_seven
-        cmp r12, 6
+        cmp r12b, 6
         jz number_six
-        cmp r12, 5
+        cmp r12b, 5
         jz number_five
-        cmp r12, 4
+        cmp r12b, 4
         jz number_four
-        cmp r12, 3
+        cmp r12b, 3
         jz number_three
-        cmp r12, 2
+        cmp r12b, 2
         jz number_two
-        cmp r12, 1
+        cmp r12b, 1
         jz number_one
-        cmp r12, 0
+        cmp r12b, 0
         jz end_square_render
 
         end_square_render:
