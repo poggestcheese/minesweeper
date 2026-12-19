@@ -945,16 +945,40 @@ section .text
         ; if not, pass the coords from previous call with x offsetted by 10 or sm
         ; if it is, reset x and increase y by 10 or sm
         ; call draw_board_square
+        push rbx ; current square to render
+        push rbp ; hdc
+        push r12 ; previous x
+        push r13 ; previous y
+        lea rbx, [board]
+        mov rbp, rcx
+        mov r12d, 100
+        mov r13d, 100
         sub rsp, 40
-        mov r9, rcx
-        mov rcx, 2
-        mov edx, 100
-        mov r8d, 100
-        call draw_board_square
-        add rsp, 40
-        ret
+
+        render_loop:
+            lea rax, [board]
+            add rax, board_size * board_size
+            cmp rax, rbx
+            jz end_render
+            mov rcx, [rbx]
+            mov edx, r12d
+            mov r8d, r13d
+            mov r9, rbp
+            call draw_board_square
+            inc rbx
+            add r12d, 32
+            add r13d, 32
+            jmp render_loop
+        
+        end_render:
+            add rsp, 40
+            pop r13
+            pop r12
+            pop rbp
+            pop rbx
+            ret
     
-    ; function - draws a square on part of a minesweeper board
+    ; procedure - draws a square on part of a minesweeper board
     ; rcx = number (pass 0 for unexposed)
     ; edx = top left x coordinate
     ; r8d = top right y coordinate
@@ -1044,7 +1068,7 @@ section .text
             jmp draw_number
         number_two:
             lea rcx, [two]
-            mov rdx, 0x002d5314
+            mov rdx, 0x00346516
             jmp draw_number
         number_three:
             lea rcx, [three]
