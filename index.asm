@@ -945,11 +945,14 @@ section .text
         ; if not, pass the coords from previous call with x offsetted by 10 or sm
         ; if it is, reset x and increase y by 10 or sm
         ; call draw_board_square
+        sub rsp, 40
         mov r9, rcx
-        mov rcx, 0
+        mov rcx, 2
         mov edx, 100
         mov r8d, 100
         call draw_board_square
+        add rsp, 40
+        ret
     
     ; function - draws a square on part of a minesweeper board
     ; rcx = number (pass 0 for unexposed)
@@ -961,7 +964,7 @@ section .text
         push r13 ; x
         push r14 ; y
         push r15 ; hdc
-        sub rsp, 64
+        sub rsp, 72
 
         mov r12, rcx
         mov r13d, edx
@@ -991,7 +994,7 @@ section .text
         ; if number is 0 then skip to end
         ; if number is 9 then render a bomb
         cmp r12, 9
-        jz bomb
+        jz number_bomb
         cmp r12, 8
         jz number_eight
         cmp r12, 7
@@ -1012,7 +1015,7 @@ section .text
         jz end_square_render
 
         end_square_render:
-            add rsp, 64
+            add rsp, 72
             pop r15
             pop r14
             pop r13
@@ -1020,13 +1023,55 @@ section .text
             ret
         
         ; procedure - draws the number
-        ; rcx = string
+        ; rcx = string pointer
         ; rdx = colour
         draw_number:
+            mov [rsp + 48], rcx
+            mov [rsp + 32], rdx
+            mov ecx, r13d
+            mov edx, r14d
+            mov r8d, 30
+            mov r9d, 30
+            mov [rsp + 40], r15
+            mov dword [rsp + 56], 16
+            call display_text
             jmp end_square_render
 
         number_one:
-            mov rcx, one
+            lea rcx, [one]
+            mov rdx, 0x008a3a1e
+            jmp draw_number
+        number_two:
+            lea rcx, [two]
+            mov rdx, 0x002d5314
+            jmp draw_number
+        number_three:
+            lea rcx, [three]
+            mov rdx, 0x001c1cb9
+            jmp draw_number
+        number_four:
+            lea rcx, [four]
+            mov rdx, 0x008a3a1e
+            jmp draw_number
+        number_five:
+            lea rcx, [five]
+            mov rdx, 0x00371388
+            jmp draw_number
+        number_six:
+            lea rcx, [six]
+            mov rdx, 0x006e760f
+            jmp draw_number
+        number_seven:
+            lea rcx, [seven]
+            mov rdx, 0x00ce227e
+            jmp draw_number
+        number_eight:
+            lea rcx, [eight]
+            mov rdx, 0x00000000
+            jmp draw_number
+        number_bomb:
+            lea rcx, [bomb]
+            mov rdx, 0x00000000
             jmp draw_number
 
     ; procedure - draws a rectangle
