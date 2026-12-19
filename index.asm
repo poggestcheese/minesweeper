@@ -42,7 +42,7 @@ section .bss
     main_window_handle resq 1
     msg resq 6
     board resb board_size * board_size
-    hidden_flags resb board_size * board_size
+    visibility_flags resb board_size * board_size
     paintstruct resq 9
     rectstruct resd 4
     hfont resq 1
@@ -377,8 +377,6 @@ section .text
             jmp finish_bomb_incrementations
         
         increment_top:
-            mov rax, [rbx]
-            lea rax, [rax + board]
             mov cl, [rax - board_size]
             cmp cl, 9
             jz end_top_increment
@@ -386,10 +384,8 @@ section .text
             mov byte [rax - board_size], cl
             end_top_increment:
                 ret
-                
+
         increment_top_right:
-            mov rax, [rbx]
-            lea rax, [rax + board]
             mov cl, [rax - board_size + 1]
             cmp cl, 9
             jz end_top_right_increment
@@ -399,8 +395,6 @@ section .text
                 ret
 
         increment_right:
-            mov rax, [rbx]
-            lea rax, [rax + board]
             mov cl, [rax + 1]
             cmp cl, 9
             jz end_right_increment
@@ -410,8 +404,6 @@ section .text
                 ret
 
         increment_bottom_right:
-            mov rax, [rbx]
-            lea rax, [rax + board]
             mov cl, byte [rax + board_size + 1]
             cmp cl, 9
             jz end_bottom_right_increment
@@ -421,8 +413,6 @@ section .text
                 ret
 
         increment_bottom:
-            mov rax, [rbx]
-            lea rax, [rax + board]
             mov cl, byte [rax + board_size]
             cmp cl, 9
             jz end_bottom_increment
@@ -432,8 +422,6 @@ section .text
                 ret
 
         increment_bottom_left:
-            mov rax, [rbx]
-            lea rax, [rax + board]
             mov cl, [rax + board_size - 1]
             cmp cl, 9
             jz end_bottom_left_increment
@@ -443,8 +431,6 @@ section .text
                 ret
 
         increment_left:
-            mov rax, [rbx]
-            lea rax, [rax + board]
             mov cl, [rax - 1]
             cmp cl, 9
             jz end_left_increment
@@ -454,8 +440,6 @@ section .text
                 ret
 
         increment_top_left:
-            mov rax, [rbx]
-            lea rax, [rax + board]
             mov cl, [rax - board_size - 1]
             cmp cl, 9
             jz end_top_left_increment
@@ -477,8 +461,6 @@ section .text
             pop rbp
             pop rbx
             ret
-
-        ; consider making more efficient, perhaps a wrapper function that has all the incrementations and that the individual functions redirect to different points in, in order of clockwise calling
     
     ; procedure - places the mines in random places
     place_mines:
@@ -741,7 +723,24 @@ section .text
             jmp end_wndproc_main
         
         WM_LBUTTONUP:
+            ; find x and y coordinates of mouse click
+            ; map coordinates to a square
             ; reveal the square
+
+            movsx ecx, r9w ; x coordinate
+            mov rax, r9
+            shr rax, 16
+            movsx edx, eax ; y coordinate
+
+            ; x coordinate can be between 0 and 32 * board_size
+            ; check for x = 0 first, if it is 0 then set column number to 0
+            ; divide x - 1 by 32 to get column number
+            ; do the same for y
+            ; multiply row number by board_size to get offset of the first square in that row
+            ; add column number to this
+            ; change flag
+
+            cmp 
             jmp end_wndproc_main
         
         WM_MBUTTONDOWN:
@@ -769,11 +768,13 @@ section .text
         push rbp ; hdc
         push r12 ; next x
         push r13 ; next y
+        push r14 ; offset of current square from start of buffer
         lea rbx, [board]
         mov rbp, rcx
         mov r12d, 0
         mov r13d, 0
-        sub rsp, 40
+        mov r14, 0
+        sub rsp, 32
 
         render_loop:
             lea rax, [board]
@@ -784,8 +785,16 @@ section .text
             mov edx, r12d
             mov r8d, r13d
             mov r9, rbp
-            call draw_board_square
+            lea rax, [visibility_flags]
+            add rax, r14
+            mov al, [rax]
+            cmp al, 0
+            jnz call_render
+            mov cl, 0
+            call_render:
+                call draw_board_square
             inc rbx
+            inc r14
 
             mov rax, rbx
             lea rcx, [board]
@@ -797,14 +806,13 @@ section .text
             jnz end
             mov r12d, -32
             add r13d, 32
-
             end:
                 add r12d, 32
                 jmp render_loop
-            
-        
+
         end_render:
-            add rsp, 40
+            add rsp, 32
+            pop r14
             pop r13
             pop r12
             pop rbp
@@ -909,7 +917,7 @@ section .text
             jmp draw_number
         number_four:
             lea rcx, [four]
-            mov rdx, 0x008a3a1e
+            mov rdx, 0x00641c00
             jmp draw_number
         number_five:
             lea rcx, [five]
