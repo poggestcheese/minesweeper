@@ -671,8 +671,54 @@ section .text
     ; function - fetches the offset of a square from an x and y coordinate
     ; ecx = x coordinate
     ; edx = y coordinate
-    ; returns offset in rax
+    ; returns offset in eax
     get_offset_from_coordinates:
+        ; x coordinate can be between 0 and 32 * board_size
+        ; check for x = 0 first, if it is 0 then set column number to 0
+        ; divide x - 1 by 32 to get column number
+        ; do the same for y
+        ; multiply row number by board_size to get offset of the first square in that row
+        ; add column number to this
+
+        push rbx ; column number
+        push rbp ; row number
+        push r15 ; y coord
+        mov rbx, 0
+        mov rbp, 0
+        mov r15d, edx
+
+        cmp ecx, 0
+        jz calc_row_number
+
+        dec ecx
+        mov eax, ecx
+        mov ecx, 32
+        xor edx, edx
+        idiv ecx
+        mov ebx, eax
+
+        calc_row_number:
+            cmp r15d, 0
+            jz calc_offsets
+            
+            dec r15d
+            mov eax, r15d
+            mov ecx, 32
+            xor edx, edx
+            idiv ecx
+            mov ebp, eax
+        
+        calc_offsets:
+            mov eax, ebp
+            mov ecx, board_size
+            imul ecx
+            add eax, ebx
+        
+        end_offset_from_coord_calc:
+            pop r15
+            pop rbp
+            pop rbx
+            ret
 
     ; procedure - handles messages sent to the window e.g. clicks
     ; rcx = window handle
