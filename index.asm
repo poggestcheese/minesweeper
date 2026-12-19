@@ -3,7 +3,7 @@
 default rel
 extern RegisterClassExA, AdjustWindowRectEx, CreateWindowExA, ShowWindow, LoadCursorA, GetModuleHandleA
 extern GetMessageA, TranslateMessage, DispatchMessageA, DefWindowProcA, PostQuitMessage
-extern BeginPaint, EndPaint, CreateSolidBrush, SelectObject, DeleteObject, SetTextColor, SetBkMode, SetBkColor, DrawTextA, CreateFontA, FillRect
+extern BeginPaint, EndPaint, CreateSolidBrush, SelectObject, DeleteObject, SetTextColor, SetBkMode, SetBkColor, DrawTextA, CreateFontA, FillRect, InvalidateRect
 extern Sleep, ExitProcess
 
 section .data
@@ -668,6 +668,12 @@ section .text
         add rsp, 40
         ret
     
+    ; function - fetches the offset of a square from an x and y coordinate
+    ; ecx = x coordinate
+    ; edx = y coordinate
+    ; returns offset in rax
+    get_offset_from_coordinates:
+
     ; procedure - handles messages sent to the window e.g. clicks
     ; rcx = window handle
     ; rdx = message id (what is it? mouse click? etc)
@@ -726,21 +732,21 @@ section .text
             ; find x and y coordinates of mouse click
             ; map coordinates to a square
             ; reveal the square
-
             movsx ecx, r9w ; x coordinate
             mov rax, r9
             shr rax, 16
             movsx edx, eax ; y coordinate
-
-            ; x coordinate can be between 0 and 32 * board_size
-            ; check for x = 0 first, if it is 0 then set column number to 0
-            ; divide x - 1 by 32 to get column number
-            ; do the same for y
-            ; multiply row number by board_size to get offset of the first square in that row
-            ; add column number to this
+            call get_offset_from_coordinates
+            ; get the offset from calling get offset from mouse coordinates
             ; change flag
+            lea rcx, [visibility_flags]
+            add rax, rcx
+            mov byte [rax], 1
 
-            cmp 
+            mov rcx, r12
+            mov rdx, 0
+            mov r8, 0
+            call InvalidateRect
             jmp end_wndproc_main
         
         WM_MBUTTONDOWN:
