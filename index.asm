@@ -19,7 +19,7 @@ section .data
     COLOR_WINDOW equ 5
     hIconSm equ 0
     CW_USEDEFAULT equ 0x80000000
-    board_size equ 32
+    board_size equ 8
     class_name db "main", 0
     window_name db "Minesweeper by Chen", 0
     font db "Segoe UI", 0
@@ -674,51 +674,30 @@ section .text
     ; returns offset in eax
     get_offset_from_coordinates:
         ; x coordinate can be between 0 and 32 * board_size
-        ; check for x = 0 first, if it is 0 then set column number to 0
-        ; divide x - 1 by 32 to get column number
+        ; divide x by 32 to get column number
         ; do the same for y
         ; multiply row number by board_size to get offset of the first square in that row
         ; add column number to this
 
         push rbx ; column number
         push rbp ; row number
-        push r15 ; y coord
         mov rbx, 0
         mov rbp, 0
         mov r15d, edx
 
-        cmp ecx, 0
-        jz calc_row_number
-
-        dec ecx
-        mov eax, ecx
-        mov ecx, 32
-        xor edx, edx
-        idiv ecx
-        mov ebx, eax
-
-        calc_row_number:
-            cmp r15d, 0
-            jz calc_offsets
-            
-            dec r15d
-            mov eax, r15d
-            mov ecx, 32
-            xor edx, edx
-            idiv ecx
-            mov ebp, eax
+        shr ecx, 5
+        mov ebx, ecx
+        shr edx, 5
+        mov ebp, edx
         
-        calc_offsets:
-            mov eax, ebp
-            mov ecx, board_size
-            imul ecx
-            add eax, ebx
-        
-        end_offset_from_coord_calc:
-            pop r15
-            pop rbp
-            pop rbx
-            ret
+        mov eax, ebp
+        mov ecx, board_size
+        imul ecx
+        add eax, ebx
+
+        pop rbp
+        pop rbx
+        ret
 
     ; procedure - handles messages sent to the window e.g. clicks
     ; rcx = window handle
@@ -743,7 +722,7 @@ section .text
         jz WM_PAINT
         cmp edx, 0x0201
         jz WM_LBUTTONDOWN
-        cmp edx, 0x0205
+        cmp edx, 0x0202
         jz WM_LBUTTONUP
         cmp edx, 0x0207
         jz WM_MBUTTONDOWN
