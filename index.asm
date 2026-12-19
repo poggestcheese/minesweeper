@@ -683,7 +683,6 @@ section .text
         push rbp ; row number
         mov rbx, 0
         mov rbp, 0
-        mov r15d, edx
 
         shr ecx, 5
         mov ebx, ecx
@@ -724,8 +723,8 @@ section .text
         jz WM_LBUTTONDOWN
         cmp edx, 0x0202
         jz WM_LBUTTONUP
-        cmp edx, 0x0207
-        jz WM_MBUTTONDOWN
+        cmp edx, 0x0208
+        jz WM_MBUTTONUP
         call DefWindowProcA
         jmp end_wndproc_main
 
@@ -761,6 +760,15 @@ section .text
             mov rax, r9
             shr rax, 16
             movsx edx, eax ; y coordinate
+            ; check if x and y are inside the client area
+            cmp ecx, 0
+            jl end_wndproc_main
+            cmp ecx, board_size * 32
+            jge end_wndproc_main
+            cmp edx, 0
+            jl end_wndproc_main
+            cmp edx, board_size * 32
+            jge end_wndproc_main
             call get_offset_from_coordinates
             ; get the offset from calling get offset from mouse coordinates
             ; change flag
@@ -774,7 +782,7 @@ section .text
             call InvalidateRect
             jmp end_wndproc_main
         
-        WM_MBUTTONDOWN:
+        WM_MBUTTONUP:
             ; chording
             jmp end_wndproc_main
         
