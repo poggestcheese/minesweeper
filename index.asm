@@ -967,11 +967,13 @@ section .text
             call draw_board_square
             inc rbx
 
-            xor rdx, rdx
             mov rax, rbx
+            lea rcx, [board]
+            sub rax, rcx
+            xor rdx, rdx
             mov rcx, board_size
             div rcx
-            cmp rdx, board_size - 1
+            cmp rdx, 0
             jnz end
             mov r12d, 68
             add r13d, 32
