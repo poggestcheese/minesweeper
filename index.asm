@@ -24,6 +24,7 @@ extern SetBkColor
 extern DrawTextA
 extern CreateFontA
 extern SelectObject
+extern AdjustWindowRectEx
 
 section .data
     cbSize equ 80
@@ -38,8 +39,6 @@ section .data
     COLOR_WINDOW equ 5
     hIconSm equ 0
     CW_USEDEFAULT equ 0x80000000
-    nWidth equ 500
-    nHeight equ 500
     board_size equ 8
     class_name db "main", 0
     window_name db "Minesweeper by Chen", 0
@@ -115,9 +114,9 @@ section .text
         mov rcx, 0
         lea rdx, [class_name]
         lea r8, [window_name]
-        mov r9, 1000
-        mov rax, 1000
-        mov qword [rsp + 32], rax
+        mov r9d, board_size * 32
+        mov eax, board_size * 32
+        mov dword [rsp + 32], eax
         lea rax, [WndProc_main]
         mov [rsp + 40], rax
         call create_window
@@ -790,16 +789,16 @@ section .text
     ; rcx = parent window handle
     ; rdx = pointer to window class name
     ; r8 = pointer to window name
-    ; r9 = width in px
+    ; r9d = width in px
     ; rsp + 32 = height in px
     ; returns window handle in rax
     create_window_function:
-        mov rax, [rsp + 40]
+        mov eax, [rsp + 40]
         sub rsp, 104
 
-        mov [rsp + 56], rax
+        mov [rsp + 56], eax
         mov [rsp + 64], rcx
-        mov [rsp + 48], r9
+        mov [rsp + 48], r9d
 
         mov ecx, dwExStyle
         mov r9d, WS_OVERLAPPEDWINDOW
@@ -818,7 +817,7 @@ section .text
     ; rcx = parent window handle
     ; rdx = pointer to window class name
     ; r8 = pointer to window name
-    ; r9 = width in px
+    ; r9d = width in px
     ; rsp + 32 = height in px
     ; rsp + 40 = wndproc function pointer
     ; returns window handle in rax
@@ -832,8 +831,8 @@ section .text
         mov rbx, rcx
         mov r15, rdx
         mov rbp, r8
-        mov r12, r9
-        mov r13, [rsp + 88]
+        mov r12d, r9d
+        mov r13d, [rsp + 88]
         mov r14, [rsp + 96]
         sub rsp, 56
 
@@ -841,11 +840,29 @@ section .text
         mov rdx, r15
         call create_window_class
 
+        mov dword [rectstruct], 0
+        mov dword [rectstruct + 4], 0
+        mov dword [rectstruct + 8], r12d
+        mov dword [rectstruct + 12], r13d
+        lea rcx, [rectstruct]
+        mov edx, WS_OVERLAPPEDWINDOW
+        mov r8d, 0
+        mov r9d, 0
+        call AdjustWindowRectEx
+
+        mov r12d, dword [rectstruct + 8]
+        mov eax, dword [rectstruct]
+        sub r12d, eax
+
+        mov r13d, dword [rectstruct + 12]
+        mov eax, dword [rectstruct + 4]
+        sub r13d, eax
+
         mov rcx, rbx
         mov rdx, r15
         mov r8, rbp
-        mov r9, r12
-        mov [rsp + 32], r13
+        mov r9d, r12d
+        mov [rsp + 32], r13d
         call create_window_function
 
         add rsp, 56
@@ -951,8 +968,8 @@ section .text
         push r13 ; next y
         lea rbx, [board]
         mov rbp, rcx
-        mov r12d, 100
-        mov r13d, 100
+        mov r12d, 0
+        mov r13d, 0
         sub rsp, 40
 
         render_loop:
@@ -975,7 +992,7 @@ section .text
             div rcx
             cmp rdx, 0
             jnz end
-            mov r12d, 68
+            mov r12d, -32
             add r13d, 32
 
             end:
