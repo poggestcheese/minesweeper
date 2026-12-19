@@ -153,6 +153,7 @@ section .text
         add rsp, 40
         ret
     
+    ; procedure - calculates the numbers around the bombs
     calc_adjacents:
         ; go through each number in the bomb_pointers buffer
         ; check if bomb position is on a wall or corner:
@@ -667,6 +668,7 @@ section .text
             ret
 
         ; consider making more efficient, perhaps a wrapper function that has all the incrementations and that the individual functions redirect to different points in, in order of clockwise calling
+    
     ; procedure - places the mines in random places
     place_mines:
         ; calculate number of mines to place
@@ -896,27 +898,8 @@ section .text
             call BeginPaint
             mov rbx, rax
 
-
-
-            ; call draw rectangle
-            mov ecx, 350
-            mov edx, 350
-            mov r8d, 300
-            mov r9d, 300
-            mov qword [rsp + 32], 0x0021211f
-            mov [rsp + 40], rbx
-            call draw_rectangle
-
-            mov ecx, 450
-            mov edx, 450
-            mov r8d, 100
-            mov r9d, 100
-            mov qword [rsp + 32], 0x003dd5f5
-            mov [rsp + 40], rbx
-            lea rax, [window_name]
-            mov [rsp + 48], rax
-            mov dword [rsp + 56], 20
-            call display_text
+            mov rcx, rbx
+            call render_board
 
             mov rcx, r12
             lea rdx, [paintstruct]
@@ -944,6 +927,64 @@ section .text
             pop r13
             pop r12
             ret
+
+    ; procedure - draws the minesweeper board based on the board variable
+    ; rcx = hdc
+    render_board:
+        ; go through each element in board in a loop
+        ; check if number mod board_size == board_size - 1
+        ; if not, pass the coords from previous call with x offsetted by 10 or sm
+        ; if it is, reset x and increase y by 10 or sm
+        ; call draw_board_square
+        mov r9, rcx
+        mov rcx, 0
+        mov edx, 100
+        mov r8d, 100
+        call draw_board_square
+    
+    ; function - draws a square on part of a minesweeper board
+    ; rcx = number
+    ; edx = top left x coordinate
+    ; r8d = top right y coordinate
+    ; r9 = hdc
+    draw_board_square:
+        push r12 ; number
+        push r13 ; x
+        push r14 ; y
+        push r15 ; hdc
+        sub rsp, 64
+
+        mov r12, rcx
+        mov r13d, edx
+        mov r14d, r8d
+        mov r15, r9
+
+        mov ecx, r13d
+        mov edx, r14d
+        mov r8d, 50
+        mov r9d, 50
+        mov [rsp + 32], 0x00dbd5d1
+        mov [rsp + 40], r15
+        call draw_rectangle
+
+        inc r13d
+        inc r14d
+        mov ecx, r13d
+        mov edx, r14d
+        dec r13d
+        dec r14d
+        mov r8d, 48
+        mov r9d, 48
+        mov [rsp + 32], 0x00dbd5d1
+        mov [rsp + 40], r15
+        call draw_rectangle
+
+        add rsp, 64
+        pop r15
+        pop r14
+        pop r13
+        pop r12
+        ret
 
     ; procedure - draws a rectangle
     ; ecx - top left x
