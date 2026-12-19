@@ -774,7 +774,7 @@ section .text
             call get_offset_from_coordinates
             ; get the offset from calling get offset from mouse coordinates
             first_press_bomb_check:
-                cmp not_first_press, 0
+                cmp [not_first_press], 0
                 ; check that the place that is pressed is not a bomb, if it is redo and check again (loop)
                 jnz exit_first_press_check
                 lea rcx, [board]
