@@ -33,6 +33,7 @@ section .data
     seven db "7", 0
     eight db "8", 0
     bomb db "B", 0
+    zero db "", 0
 
 section .bss
     window_class resb 80
@@ -831,7 +832,14 @@ section .text
             jnz call_render
             mov cl, 0
             call_render:
-                call draw_board_square
+                ; check if cl is 0, and that al is 1 (visible)
+                cmp cl, 0
+                jnz call_render_finally
+                cmp al, 1
+                jnz call_render_finally
+                mov cl, 10
+                call_render_finally:
+                    call draw_board_square
             inc rbx
             inc r14
 
@@ -859,7 +867,7 @@ section .text
             ret
     
     ; procedure - draws a square on part of a minesweeper board
-    ; cl = number (pass 0 for unexposed)
+    ; cl = number (pass 0 for unexposed, 10 for exposed 0)
     ; edx = top left x coordinate
     ; r8d = top right y coordinate
     ; r9 = hdc
@@ -875,11 +883,14 @@ section .text
         mov r14d, r8d
         mov r15, r9
 
+        cmp r12b, 0
+        jz hidden_square
+
         mov ecx, r13d
         mov edx, r14d
         mov r8d, 32
         mov r9d, 32
-        mov qword [rsp + 32], 0x00dbd5d1
+        mov qword [rsp + 32], 0x00afa39c
         mov [rsp + 40], r15
         call draw_rectangle
 
@@ -889,7 +900,7 @@ section .text
         mov edx, r14d
         mov r8d, 30
         mov r9d, 30
-        mov qword [rsp + 32], 0x00ebe7e5
+        mov qword [rsp + 32], 0x00dbd5d1
         mov [rsp + 40], r15
         call draw_rectangle
 
@@ -897,6 +908,8 @@ section .text
         ; check its number and change its colour accordingly
         ; if number is 0 then skip to end
         ; if number is 9 then render a bomb
+        cmp r12b, 10
+        jz number_zero
         cmp r12b, 9
         jz number_bomb
         cmp r12b, 8
@@ -915,8 +928,25 @@ section .text
         jz number_two
         cmp r12b, 1
         jz number_one
-        cmp r12b, 0
-        jz end_square_render
+
+        hidden_square:
+            mov ecx, r13d
+            mov edx, r14d
+            mov r8d, 32
+            mov r9d, 32
+            mov qword [rsp + 32], 0x00dbd5d1
+            mov [rsp + 40], r15
+            call draw_rectangle
+
+            inc r13d
+            inc r14d
+            mov ecx, r13d
+            mov edx, r14d
+            mov r8d, 30
+            mov r9d, 30
+            mov qword [rsp + 32], 0x00ebe7e5
+            mov [rsp + 40], r15
+            call draw_rectangle
 
         end_square_render:
             add rsp, 72
@@ -942,6 +972,10 @@ section .text
             call display_text
             jmp end_square_render
 
+        number_zero:
+            lea rcx, [zero]
+            mov rdx, 0x
+            jmp draw_number
         number_one:
             lea rcx, [one]
             mov rdx, 0x008a3a1e
