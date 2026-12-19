@@ -45,6 +45,15 @@ section .data
     window_name db "Minesweeper by Chen", 0
     font db "Dubai", 0
     mine_density equ 15 ; 0-100
+    one db "1", 0
+    two db "2", 0
+    three db "3", 0
+    four db "4", 0
+    five db "5", 0
+    six db "6", 0
+    seven db "7", 0
+    eight db "8", 0
+    bomb db "B", 0
 
 section .bss
     window_class resb 80
@@ -943,7 +952,7 @@ section .text
         call draw_board_square
     
     ; function - draws a square on part of a minesweeper board
-    ; rcx = number
+    ; rcx = number (pass 0 for unexposed)
     ; edx = top left x coordinate
     ; r8d = top right y coordinate
     ; r9 = hdc
@@ -961,9 +970,9 @@ section .text
 
         mov ecx, r13d
         mov edx, r14d
-        mov r8d, 50
-        mov r9d, 50
-        mov [rsp + 32], 0x00dbd5d1
+        mov r8d, 32
+        mov r9d, 32
+        mov qword [rsp + 32], 0x00dbd5d1
         mov [rsp + 40], r15
         call draw_rectangle
 
@@ -971,20 +980,54 @@ section .text
         inc r14d
         mov ecx, r13d
         mov edx, r14d
-        dec r13d
-        dec r14d
-        mov r8d, 48
-        mov r9d, 48
-        mov [rsp + 32], 0x00dbd5d1
+        mov r8d, 30
+        mov r9d, 30
+        mov qword [rsp + 32], 0x00ebe7e5
         mov [rsp + 40], r15
         call draw_rectangle
 
-        add rsp, 64
-        pop r15
-        pop r14
-        pop r13
-        pop r12
-        ret
+        ; now draw the text in this
+        ; check its number and change its colour accordingly
+        ; if number is 0 then skip to end
+        ; if number is 9 then render a bomb
+        cmp r12, 9
+        jz bomb
+        cmp r12, 8
+        jz number_eight
+        cmp r12, 7
+        jz number_seven
+        cmp r12, 6
+        jz number_six
+        cmp r12, 5
+        jz number_five
+        cmp r12, 4
+        jz number_four
+        cmp r12, 3
+        jz number_three
+        cmp r12, 2
+        jz number_two
+        cmp r12, 1
+        jz number_one
+        cmp r12, 0
+        jz end_square_render
+
+        end_square_render:
+            add rsp, 64
+            pop r15
+            pop r14
+            pop r13
+            pop r12
+            ret
+        
+        ; procedure - draws the number
+        ; rcx = string
+        ; rdx = colour
+        draw_number:
+            jmp end_square_render
+
+        number_one:
+            mov rcx, one
+            jmp draw_number
 
     ; procedure - draws a rectangle
     ; ecx - top left x
