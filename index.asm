@@ -450,21 +450,206 @@ section .text
         calculate_right_wall:
             ; increment top, top left, left, bottom left, bottom
             ; check if the value is 9 beforehand
+            increment_top_in_right_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - board_size]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_top_left_in_right_wall
+                inc cl
+                mov byte [rax - board_size], cl
+            increment_top_left_in_right_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - board_size - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_left_in_right_wall
+                inc cl
+                mov byte [rax - board_size - 1], cl
+            increment_left_in_right_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_left_in_right_wall
+                inc cl
+                mov byte [rax - 1], cl
+            increment_bottom_left_in_right_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax + board_size - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_in_right_wall
+                inc cl
+                mov byte [rax + board_size - 1], cl
+            increment_bottom_in_right_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, byte [rax + board_size]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz finish_bomb_incrementations
+                inc cl
+                mov byte [rax + board_size], cl
+            
             jmp finish_bomb_incrementations
         
         calculate_top_wall:
             ; increment left, bottom left, bottom, bottom right, right
             ; check if the value is 9 beforehand
+            increment_left_in_top_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_left_in_top_wall
+                inc cl
+                mov byte [rax - 1], cl
+            increment_bottom_left_in_top_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax + board_size - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_in_top_wall
+                inc cl
+                mov byte [rax + board_size - 1], cl
+            increment_bottom_in_top_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, byte [rax + board_size]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_right_in_top_wall
+                inc cl
+                mov byte [rax + board_size], cl
+            increment_bottom_right_in_top_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, byte [rax + board_size + 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_right_in_top_wall
+                inc cl
+                mov byte [rax + board_size + 1], cl
+            increment_right_in_top_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax + 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz finish_bomb_incrementations
+                inc cl
+                mov byte [rax + 1], cl
             jmp finish_bomb_incrementations
 
         calculate_bottom_wall:
             ; increment left, top left, top, top right, right
             ; check if the value is 9 beforehand
+            increment_left_in_bottom_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_top_left_in_bottom_wall
+                inc cl
+                mov byte [rax - 1], cl
+            increment_top_left_in_bottom_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - board_size - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_top_in_bottom_wall
+                inc cl
+                mov byte [rax - board_size - 1], cl
+            increment_top_in_bottom_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - board_size]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_top_right_in_bottom_wall
+                inc cl
+                mov byte [rax - board_size], cl
+            increment_top_right_in_bottom_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - board_size + 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_right_in_bottom_wall
+                inc cl
+                mov byte [rax - board_size + 1], cl
+            increment_right_in_bottom_wall:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax + 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz finish_bomb_incrementations
+                inc cl
+                mov byte [rax + 1], cl
             jmp finish_bomb_incrementations
         
         calculate_central:
             ; increment top left, top, top right, right, bottom right, bottom, bottom left, left
             ; check if the value is 9 beforehand
+            increment_top_left_in_central:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - board_size - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_top_in_central
+                inc cl
+                mov byte [rax - board_size - 1], cl
+            increment_top_in_central:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - board_size]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_top_right_in_central
+                inc cl
+                mov byte [rax - board_size], cl
+            increment_top_right_in_central:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - board_size + 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_right_in_central
+                inc cl
+                mov byte [rax - board_size + 1], cl
+            increment_right_in_central:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax + 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_right_in_central
+                inc cl
+                mov byte [rax + 1], cl
+            increment_bottom_right_in_central:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, byte [rax + board_size + 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_in_central
+                inc cl
+                mov byte [rax + board_size + 1], cl
+            increment_bottom_in_central:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, byte [rax + board_size]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_bottom_left_in_central
+                inc cl
+                mov byte [rax + board_size], cl
+            increment_bottom_left_in_central:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax + board_size - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz increment_left_in_central
+                inc cl
+                mov byte [rax + board_size - 1], cl
+            increment_left_in_central:
+                mov rax, [rbx]
+                lea rax, [rax + board]
+                mov cl, [rax - 1]
+                cmp cl, 9 ; if it is, skip to doing bottom right
+                jz finish_bomb_incrementations
+                inc cl
+                mov byte [rax - 1], cl
             jmp finish_bomb_incrementations
         
         finish_bomb_incrementations:
@@ -481,6 +666,7 @@ section .text
             pop rbx
             ret
 
+        ; consider making more efficient, perhaps a wrapper function that has all the incrementations and that the individual functions redirect to different points in, in order of clockwise calling
     ; procedure - places the mines in random places
     place_mines:
         ; calculate number of mines to place
