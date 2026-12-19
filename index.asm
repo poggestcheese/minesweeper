@@ -947,8 +947,8 @@ section .text
         ; call draw_board_square
         push rbx ; current square to render
         push rbp ; hdc
-        push r12 ; previous x
-        push r13 ; previous y
+        push r12 ; next x
+        push r13 ; next y
         lea rbx, [board]
         mov rbp, rcx
         mov r12d, 100
@@ -966,9 +966,20 @@ section .text
             mov r9, rbp
             call draw_board_square
             inc rbx
-            add r12d, 32
+
+            xor rdx, rdx
+            mov rax, rbx
+            mov rcx, board_size
+            div rcx
+            cmp rdx, board_size - 1
+            jnz end
+            mov r12d, 68
             add r13d, 32
-            jmp render_loop
+
+            end:
+                add r12d, 32
+                jmp render_loop
+            
         
         end_render:
             add rsp, 40
