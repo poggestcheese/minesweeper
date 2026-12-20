@@ -710,27 +710,58 @@ section .text
         mov byte [rcx], 1
         ret
     
-    ; procedure - checks if the proposed cell offset is valid given a previous cell
+    ; function - check if the cell offset is on a wall
+    ; rcx = offset
+    ; returns 0 if it isn't, 1 on top wall, 2 on right wall, 3 on bottom wall, 4 on left wall
+    check_if_cell_on_wall:
+        
+        ret
+
+    ; function - checks if the proposed cell offset is valid given a previous cell
     ; rcx = previous cell offset
     ; rdx = new cell offset
+    ; returns 0 if invalid, 1 if valid in rax
     check_cell_validity:
         ; if it is negative
         ; if it exceeds or is equal to board_size * board_size
-        ; if neighbouring cell offset mod board_size == board_size - 1 and neighboruing cell mod board_size == 0
-        ; if neighbouring cell offset mod board_size == 0 and neighboruing cell mod board_size == board_size - 1
+        ; if neighbouring cell offset mod board_size == board_size - 1 and current cell mod board_size == 0 (current cell is on left wall and new is on right)
+        ; if neighbouring cell offset mod board_size == 0 and current cell mod board_size == board_size - 1 (current cell is on right wall and new is on left)
         cmp rdx, 0
         jl invalid
         cmp rdx, board_size * board_size
         jae invalid
         
-        check_og_cell_left_wall:
+        push r15 ; new cell
+        push r14 ; old cell
+        mov r14, rcx
+        mov r15, rdx
+
+        xor rdx, rdx
+        mov rax, r14
+        mov rcx, board_size
+        div rcx
+        cmp rdx, 0
+        jnz check_og_cell_right_wall
+        ; from now the current cell is on the left wall, check if the new one is on the right wall
+
+        xor rdx, rdx
+        mov rax, r15
+        mov rcx, board_size
+        div rcx
+        cmp rdx, board_size - 1
+
+        check_og_cell_right_wall:
             ; do stuff here
         jmp valid
 
         valid:
+            pop r14
+            pop r15
             mov rax, 1
             ret
         invalid:
+            pop r14
+            pop r15
             mov rax, 0
             ret
 
