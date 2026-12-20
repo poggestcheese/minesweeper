@@ -715,7 +715,21 @@ section .text
     ; returns 0 if it isn't, 1 on top wall, 2 on right wall, 3 on bottom wall, 4 on left wall
     check_if_cell_on_wall:
         
-        ret
+        return_top:
+            mov rax, 1
+            ret
+        return_left:
+            mov rax, 4
+            ret
+        return_right:
+            mov rax, 2
+            ret
+        return_bottom:
+            mov rax, 3
+            ret
+        return_none:
+            mov rax, 0
+            ret
 
     ; function - checks if the proposed cell offset is valid given a previous cell
     ; rcx = previous cell offset
@@ -726,40 +740,48 @@ section .text
         ; if it exceeds or is equal to board_size * board_size
         ; if neighbouring cell offset mod board_size == board_size - 1 and current cell mod board_size == 0 (current cell is on left wall and new is on right)
         ; if neighbouring cell offset mod board_size == 0 and current cell mod board_size == board_size - 1 (current cell is on right wall and new is on left)
+        push r15 ; new cell
+        push r14 ; old cell
+        sub rsp, 40
+        mov r14, rcx
+        mov r15, rdx
+
         cmp rdx, 0
         jl invalid
         cmp rdx, board_size * board_size
         jae invalid
-        
-        push r15 ; new cell
-        push r14 ; old cell
-        mov r14, rcx
-        mov r15, rdx
 
-        xor rdx, rdx
-        mov rax, r14
-        mov rcx, board_size
-        div rcx
-        cmp rdx, 0
-        jnz check_og_cell_right_wall
-        ; from now the current cell is on the left wall, check if the new one is on the right wall
-
-        xor rdx, rdx
-        mov rax, r15
-        mov rcx, board_size
-        div rcx
-        cmp rdx, board_size - 1
-
-        check_og_cell_right_wall:
-            ; do stuff here
+        ; check if old cell is on left/right wall
+        mov rcx, r14
+        call check_if_cell_on_wall
+        cmp rax, 2
+        jz check_if_new_cell_on_right_wall
+        cmp rax, 4
+        jz check_if_new_cell_on_left_wall
         jmp valid
 
+        check_if_new_cell_on_right_wall:
+            mov rcx, r15
+            call check_if_cell_on_wall
+            cmp rax, 2
+            jz invalid
+            jmp valid
+        
+        check_if_new_cell_on_left_wall:
+            mov rcx, r15
+            call check_if_cell_on_wall
+            cmp rax, 4
+            jz invalid
+            jmp valid
+
         valid:
+            add rsp, 40
             pop r14
             pop r15
             mov rax, 1
             ret
         invalid:
+            add rsp, 40
             pop r14
             pop r15
             mov rax, 0
