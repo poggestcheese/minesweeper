@@ -34,6 +34,7 @@ section .data
     eight db "8", 0
     bomb db "B", 0
     zero db "", 0
+    flag db "F", 0
 
 section .bss
     window_class resb 80
@@ -49,6 +50,8 @@ section .bss
     hfont resq 1
     bomb_pointers resq board_size * board_size * mine_density / 100 ; offsets from start of board of where bombs are
     bomb_nextfree resq 1 ; offset of bomb_pointers where there is another free space
+    flag_pointers resq board_size * board_size * mine_density / 100
+    flag_nextfree resq 1
     not_first_press resb 1
     game_over resb 1
 
@@ -1002,6 +1005,8 @@ section .text
         jz WM_LBUTTONUP
         cmp edx, 0x0208
         jz WM_MBUTTONUP
+        cmp edx, 0x0205
+        jz WM_RBUTTONUP
         call DefWindowProcA
         jmp end_wndproc_main
 
@@ -1027,6 +1032,7 @@ section .text
         
         WM_LBUTTONDOWN:
             ; add the pressed button effect
+            ; remove it everywhere else
             jmp end_wndproc_main
         
         WM_LBUTTONUP:
@@ -1086,6 +1092,75 @@ section .text
             ; chording
             jmp end_wndproc_main
         
+        WM_RBUTTONUP:
+            ; flagging
+            ; check first its not game over
+            ; get the offset from coords
+            ; check its not visible already
+            ; check if it ends in 99 (x mod 100 == 99)
+            ; if it does then change it to x div 100
+            ; remove offset from flag pointers
+            ; else multiply its existing number by 100 and add 99
+            ; append offset to flag pointers
+            ; force repaint
+            mov rax, [game_over]
+            cmp rax, 1
+            jz end_wndproc_main
+
+            movsx ecx, r9w ; x coordinate
+            mov rax, r9
+            shr rax, 16
+            movsx edx, eax ; y coordinate
+            ; check if x and y are inside the client area
+            cmp ecx, 0
+            jl end_wndproc_main
+            cmp ecx, board_size * 32
+            jge end_wndproc_main
+            cmp edx, 0
+            jl end_wndproc_main
+            cmp edx, board_size * 32
+            jge end_wndproc_main
+            call get_offset_from_coordinates
+            movzx rax, eax
+            mov [rsp + 32], rax ; offset is in rsp + 32
+
+            lea rdx, [visibility_flags]
+            add rdx, rax
+            mov al, [rdx]
+            cmp al, 1
+            jz end_wndproc_main
+
+            lea rax, [board]
+            mov rdx, [rsp + 32]
+            add rax, rdx
+            mov r9, rax
+            mov al, [rax]
+            mov r8b, al
+            xor rdx, rdx
+            xor rcx, rcx
+            mov cl, 100
+            div cl
+            cmp dl, 99
+            jz remove_flag
+
+            mov al, r8b
+            xor rdx, rdx
+            xor rcx, rcx
+            mov cl, 100
+            mul cl
+            add al, 99
+            mov byte [r9], al
+            ; add [rsp + 32] to flag_pointers
+            mov rcx, r12
+            mov rdx, 0
+            mov r8, 0
+            call InvalidateRect
+            jmp end_wndproc_main
+
+            remove_flag:
+                ; if it does then change it to x div 100
+                ; remove offset from flag pointers
+
         end_wndproc_main:
             add rsp, 48
             pop rbx
@@ -1166,7 +1241,7 @@ section .text
             ret
     
     ; procedure - draws a square on part of a minesweeper board
-    ; cl = number (pass 0 for unexposed, 10 for exposed 0)
+    ; cl = number (pass 0 for unexposed, 10 for exposed 0, a number ending in 99 for flag)
     ; edx = top left x coordinate
     ; r8d = top right y coordinate
     ; r9 = hdc
@@ -1207,6 +1282,9 @@ section .text
         ; check its number and change its colour accordingly
         ; if number is 0 then skip to end
         ; if number is 9 then render a bomb
+        ; if the number exceeds 98 then render a flag
+        cmp r12b, 98
+        ja number_flag
         cmp r12b, 10
         jz number_zero
         cmp r12b, 9
@@ -1319,6 +1397,10 @@ section .text
 
             lea rcx, [bomb]
             mov rdx, 0x00000000
+            jmp draw_number
+        number_flag:
+            lea rcx, [flag]
+            mov rdx, 0x000000ff
             jmp draw_number
 
     ; procedure - draws a rectangle
