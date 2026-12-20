@@ -709,6 +709,53 @@ section .text
         add rcx, rax
         mov byte [rcx], 1
         ret
+    
+    ; procedure - checks if the proposed cell offset is valid given a previous cell
+    ; rcx = previous cell offset
+    ; rdx = new cell offset
+    check_cell_validity:
+        ; if it is negative
+        ; if it exceeds or is equal to board_size * board_size
+        ; if neighbouring cell offset mod board_size == board_size - 1 and neighboruing cell mod board_size == 0
+        ; if neighbouring cell offset mod board_size == 0 and neighboruing cell mod board_size == board_size - 1
+        cmp rdx, 0
+        jl invalid
+        cmp rdx, board_size * board_size
+        jae invalid
+        
+        check_og_cell_left_wall:
+            ; do stuff here
+        jmp valid
+
+        valid:
+            mov rax, 1
+            ret
+        invalid:
+            mov rax, 0
+            ret
+
+    ; procedure - recursively reveals all neighbouring cells if referenced call is a zero
+    ; rcx = cell offset relative to board
+    zero_cascading:
+        ; change all neighboruing cells to be visible if it is a 0
+        ; check first if it is 0 AND it isn't already visible
+        ; if it isnt continue to the end
+        ; calc each neighbouring cell
+        ; check invalid squares
+        ; if its ok reveal it
+        ; call itself on the new square
+
+        lea rax, [board]
+        add rax, rcx
+        mov rax, [rax]
+        cmp rax, 0
+        jz end_cascading
+        sub rsp, 40
+
+        add rsp, 40
+
+        end_cascading:
+            ret
 
     ; function - fetches the offset of a square from an x and y coordinate
     ; ecx = x coordinate
@@ -835,26 +882,11 @@ section .text
             exit_first_press_check:
                 mov byte [not_first_press], 1
             
-            mov rcx, rax
+            movzx rcx, eax
             call toggle_visibility
 
-            ; change all neighboruing cells to be visible if it is a 0
-            ; check first if it is 0
-            ; if it isnt continue to the end
-            ; calc each neighbouring cell
-            ; check invalid squares: if it is negative, exceeds or is equal to board_size * board_size, if neighbouring cell offset mod board_size == board_size - 1 and neighboruing cell mod board_size == 0, if neighbouring cell offset mod board_size == 0 and neighboruing cell mod board_size == board_size - 1
-
-            zero_cascading:
-                lea rcx, [board]
-                add rcx, rax
-                mov rcx, [rcx]
-                cmp rcx, 0
-                jnz cause_rerender
-                ; rax still has the offset
-                ; rcx has the number itself
-                
-                check_cell_validity:
-
+            movzx rcx, eax
+            call zero_cascading
 
             cause_rerender:
                 mov rcx, r12
