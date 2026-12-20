@@ -104,7 +104,7 @@ section .text
         lea rdx, [class_name]
         lea r8, [window_name]
         mov r9d, board_size * 32
-        mov eax, board_size * 32 + 40
+        mov eax, board_size * 32 + 88
         mov dword [rsp + 32], eax
         lea rax, [WndProc_main]
         mov [rsp + 40], rax
@@ -1085,6 +1085,46 @@ section .text
             pop r15
             ret
 
+    ; function - finds number of digits of a base 10 number
+    ; rcx = the number
+    ; returns the number of digits in rax
+    find_number_of_digits:
+        ; repeatedly divide by 10 until dividend is 0
+        mov r8, 1
+        cmp rcx, 0
+        jz exit_loop
+        mov r8, 0
+        division_loop:
+            cmp rax, 0
+            jz exit_loop
+            xor rdx, rdx
+            mov rax, rcx
+            mov rcx, 10
+            div rcx
+            inc r8
+        exit_loop:
+            mov rax, r8
+            ret
+
+    ; procedure - renders the menu at the bottom of the board
+    ; rcx = device content handle
+    render_bottom_menu:
+        sub rsp, 56
+        mov [rsp + 40], rcx
+        mov rcx, board_size * board_size * mine_density / 100
+        call find_number_of_digits
+        mov ecx, 0
+        mov edx, board_size * 32 + 40
+        mov r9, 32
+        mul r9
+        mov r8d, eax
+        xor r9, r9
+        mov r9d, 40
+        mov dword [rsp + 32], 0x00afa39c
+        call draw_rectangle
+        add rsp, 56
+        ret
+
     ; procedure - handles messages sent to the window e.g. clicks
     ; rcx = window handle
     ; rdx = message id (what is it? mouse click? etc)
@@ -1131,6 +1171,7 @@ section .text
             mov rcx, rbx
             call render_board
 
+            ; title
             mov ecx, 0
             mov edx, 0
             mov r8d, board_size * 32
@@ -1150,6 +1191,9 @@ section .text
             mov [rsp + 56], 32
             mov dword [rsp + 64], 700
             call display_text
+
+            mov rcx, rbx
+            call render_bottom_menu
 
             cmp [squares_selected], board_size * board_size - board_size * board_size * mine_density / 100
             jnz finish_paint
