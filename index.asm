@@ -50,6 +50,7 @@ section .bss
     bomb_pointers resq board_size * board_size * mine_density / 100 ; offsets from start of board of where bombs are
     bomb_nextfree resq 1 ; offset of bomb_pointers where there is another free space
     not_first_press resb 1
+    game_over resb 1
 
 section .text
     global main
@@ -669,7 +670,37 @@ section .text
         call ShowWindow
         add rsp, 40
         ret
-    
+
+    ; procedure - regenerates the map
+    regenerate_map:
+        mov rax, 0 ; counter
+        lea rcx, [board]
+        lea r8, [visibility_flags]
+        ; wipe board + bomb_pointers + bomb_nextfree
+        wipe_board:
+            mov rdx, board_size * board_size
+            dec rdx
+            cmp rax, rdx
+            jz wipe_bomb_pointers
+            mov byte [rcx + rax], 67
+            mov byte [r8 + rax], 0
+            inc rax
+            jmp wipe_board
+        wipe_bomb_pointers:
+            mov rax, 0
+            lea rcx, [bomb_pointers]
+            mov rdx, [bomb_nextfree]
+            wipe_bomb_pointers_loop:
+                cmp rax, rdx
+                jz exit_wipe_bomb_pointers_loop
+                mov qword [rcx + rax], 0
+                add rax, 8
+                jmp wipe_bomb_pointers_loop
+            exit_wipe_bomb_pointers_loop:
+                mov qword [bomb_nextfree], 0
+                call place_mines
+                call calc_adjacents
+
     ; function - fetches the offset of a square from an x and y coordinate
     ; ecx = x coordinate
     ; edx = y coordinate
@@ -706,10 +737,10 @@ section .text
     ; r8 = message wparam
     ; r9 = message lparam
     WndProc_main:
-        push r12
-        push r13
-        push r14
-        push r15
+        push r12 ; window handle
+        push r13 ; message id
+        push r14 ; wparam
+        push r15 ; lparam
         push rbx ; device content handle
         mov r12, rcx
         mov r13d, edx
@@ -758,6 +789,10 @@ section .text
             ; find x and y coordinates of mouse click
             ; map coordinates to a square
             ; reveal the square
+            mov rax, [game_over]
+            cmp rax, 1
+            jz end_left_button_up
+
             movsx ecx, r9w ; x coordinate
             mov rax, r9
             shr rax, 16
@@ -779,36 +814,11 @@ section .text
                 jnz exit_first_press_check
                 lea rcx, [board]
                 add rcx, rax
-                mov rcx, [rcx]
-                cmp rcx, 9
+                movzx ecx, byte [rcx]
+                cmp ecx, 9
                 jnz exit_first_press_check
-                regenerate_map:
-                    mov rax, 0 ; counter
-                    lea rcx, [board]
-                    ; wipe board + bomb_pointers + bomb_nextfree
-                    wipe_board:
-                        mov rdx, board_size * board_size
-                        dec rdx
-                        cmp rax, rdx
-                        jz wipe_bomb_pointers
-                        mov byte [rcx + rax], 67
-                        inc rax
-                        jmp wipe_board
-                    wipe_bomb_pointers:
-                        mov rax, 0
-                        lea rcx, [bomb_pointers]
-                        mov rdx, [bomb_nextfree]
-                        wipe_bomb_pointers_loop:
-                            cmp rax, rdx
-                            jz exit_wipe_bomb_pointers_loop
-                            mov qword [rcx + rax], 0
-                            add rax, 8
-                            jmp wipe_bomb_pointers_loop
-                    exit_wipe_bomb_pointers_loop:
-                        mov qword [bomb_nextfree], 0
-                    call place_mines
-                    call calc_adjacents
-                    jmp first_press_bomb_check
+                call regenerate_map
+                jmp first_press_bomb_check
             ; change flag
             exit_first_press_check:
                 mov byte [not_first_press], 1
@@ -820,7 +830,8 @@ section .text
             mov rdx, 0
             mov r8, 0
             call InvalidateRect
-            jmp end_wndproc_main
+            end_left_button_up:
+                jmp end_wndproc_main
         
         WM_MBUTTONUP:
             ; chording
@@ -1048,6 +1059,14 @@ section .text
             mov rdx, 0x00000000
             jmp draw_number
         number_bomb:
+            mov ecx, r13d
+            mov edx, r14d
+            mov r8d, 30
+            mov r9d, 30
+            mov qword [rsp + 32], 0x002626dc
+            mov [rsp + 40], r15
+            call draw_rectangle
+
             lea rcx, [bomb]
             mov rdx, 0x00000000
             jmp draw_number
