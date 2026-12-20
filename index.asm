@@ -1305,6 +1305,8 @@ section .text
 
         cmp r12b, 0
         jz hidden_square
+        cmp r12b, 11
+        jz hidden_square
 
         mov ecx, r13d
         mov edx, r14d
@@ -1329,8 +1331,6 @@ section .text
         ; if number is 0 then skip to end
         ; if number is 9 then render a bomb
         ; if the number is 11 then render a flag
-        cmp r12b, 11
-        jz number_flag
         cmp r12b, 10
         jz number_zero
         cmp r12b, 9
@@ -1370,6 +1370,13 @@ section .text
             mov qword [rsp + 32], 0x00ebe7e5
             mov [rsp + 40], r15
             call draw_rectangle
+
+            cmp r12b, 11
+            jnz end_square_render
+
+            lea rcx, [flag]
+            mov rdx, 0x000000ff
+            jmp draw_number
 
         end_square_render:
             add rsp, 72
@@ -1443,10 +1450,6 @@ section .text
 
             lea rcx, [bomb]
             mov rdx, 0x00000000
-            jmp draw_number
-        number_flag:
-            lea rcx, [flag]
-            mov rdx, 0x000000ff
             jmp draw_number
 
     ; procedure - draws a rectangle
