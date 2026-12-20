@@ -33,6 +33,7 @@ section .data
     six db "6", 0
     seven db "7", 0
     eight db "8", 0
+    nine db "9", 0
     bomb db "B", 0
     zero db "", 0
     flag db "F", 0
@@ -53,9 +54,11 @@ section .bss
     bomb_nextfree resq 1 ; offset of bomb_pointers where there is another free space
     flag_pointers resq board_size * board_size * mine_density / 100
     flag_nextfree resq 1
+    flags_remaining resb 1
     not_first_press resb 1
     game_over resb 1
     squares_selected resw 1
+    ascii_string resb 4
 
 section .text
     global main
@@ -1085,6 +1088,12 @@ section .text
             pop r15
             ret
 
+    ; procedure - converts a number to ascii and saves to ascii_string variable
+    ; rcx = the number to be converted (up to 3 digits long in base 10)
+    convert_number_to_ascii:
+        ; split into digits
+        ; convert to 
+
     ; function - finds number of digits of a base 10 number
     ; rcx = the number
     ; returns the number of digits in al
@@ -1110,8 +1119,9 @@ section .text
     ; rcx = device content handle
     render_bottom_menu:
         push rbx
-        sub rsp, 56
-        mov [rsp + 40], rcx
+        push rbp
+        sub rsp, 88
+        mov rbp, rcx
         mov rcx, board_size * board_size * mine_density / 100
         call find_number_of_digits
         movzx eax, al
@@ -1126,6 +1136,7 @@ section .text
         mov r9d, 40
         mov dword [rsp + 32], 0x00dbd5d1
         mov ebx, eax
+        mov qword [rsp + 40], rbp
         call draw_rectangle
 
         mov ecx, 1
@@ -1137,7 +1148,36 @@ section .text
         mov dword [rsp + 32], 0x00ebe7e5
         call draw_rectangle
 
-        add rsp, 56
+        mov ecx, 1
+        mov edx, board_size * 32 + 45
+        mov r8d, 32
+        mov r9d, 38
+        mov dword [rsp + 32], 0x000000ff
+        mov [rsp + 40], rbp
+        lea rax, [flag]
+        mov [rsp + 48], rax
+        mov dword [rsp + 56], 32
+        mov dword [rsp + 64], 700
+        call display_text
+
+        mov rcx, [flags_remaining]
+        call convert_number_to_ascii
+
+        mov ecx, 33
+        mov edx, board_size * 32 + 45
+        sub ebx, 32
+        mov r8d, ebx
+        mov r9d, 38
+        mov dword [rsp + 32], 0x003b291e
+        mov [rsp + 40], rbp
+        lea rax, [ascii_string]
+        mov [rsp + 48], rax
+        mov dword [rsp + 56], 32
+        mov dword [rsp + 64], 400
+        call display_text
+
+        add rsp, 88
+        pop rbp
         pop rbx
         ret
 
