@@ -678,11 +678,9 @@ section .text
         lea r8, [visibility_flags]
         ; wipe board + bomb_pointers + bomb_nextfree
         wipe_board:
-            mov rdx, board_size * board_size
-            dec rdx
-            cmp rax, rdx
+            cmp rax, board_size * board_size
             jz wipe_bomb_pointers
-            mov byte [rcx + rax], 67
+            mov byte [rcx + rax], 0
             mov byte [r8 + rax], 0
             inc rax
             jmp wipe_board
@@ -700,6 +698,7 @@ section .text
                 mov qword [bomb_nextfree], 0
                 call place_mines
                 call calc_adjacents
+                ret
 
     ; function - fetches the offset of a square from an x and y coordinate
     ; ecx = x coordinate
@@ -807,8 +806,10 @@ section .text
             cmp edx, board_size * 32
             jge end_wndproc_main
             call get_offset_from_coordinates
+            mov dword [rsp + 32], eax
             ; get the offset from calling get offset from mouse coordinates
             first_press_bomb_check:
+                mov eax, dword [rsp + 32]
                 cmp [not_first_press], 0
                 ; check that the place that is pressed is not a bomb, if it is redo and check again (loop)
                 jnz exit_first_press_check
@@ -1066,6 +1067,7 @@ section .text
             mov qword [rsp + 32], 0x002626dc
             mov [rsp + 40], r15
             call draw_rectangle
+            mov byte [game_over], 1
 
             lea rcx, [bomb]
             mov rdx, 0x00000000
