@@ -598,7 +598,7 @@ section .text
         mov [rsp + 48], r9d
 
         mov ecx, dwExStyle
-        mov r9d, WS_OVERLAPPEDWINDOW
+        mov r9d, 0x00CA0000
         mov dword [rsp + 32], CW_USEDEFAULT
         mov dword [rsp + 40], CW_USEDEFAULT
         mov qword [rsp + 72], 0
@@ -642,7 +642,7 @@ section .text
         mov dword [rectstruct + 8], r12d
         mov dword [rectstruct + 12], r13d
         lea rcx, [rectstruct]
-        mov edx, WS_OVERLAPPEDWINDOW
+        mov edx, 0x00CA0000
         mov r8d, 0
         mov r9d, 0
         call AdjustWindowRectEx
@@ -1012,6 +1012,22 @@ section .text
         pop rbx
         ret
 
+    ; procedure - changes the title to "Game Over!"
+    set_game_over:
+        mov byte [title], 'G'
+        mov byte [title + 1], 'a'
+        mov byte [title + 2], 'm'
+        mov byte [title + 3], 'e'
+        mov byte [title + 4], ' '
+        mov byte [title + 5], 'o'
+        mov byte [title + 6], 'v'
+        mov byte [title + 7], 'e'
+        mov byte [title + 8], 'r'
+        mov byte [title + 9], '!'
+        mov byte [title + 10], 0
+        mov byte [title + 11], 0
+        ret
+
     ; procedure - handles messages sent to the window e.g. clicks
     ; rcx = window handle
     ; rdx = message id (what is it? mouse click? etc)
@@ -1055,7 +1071,12 @@ section .text
             call BeginPaint
             mov rbx, rax
 
-            mov ecx, 0
+            cmp [game_over], 0
+            jz draw_title
+            call set_game_over
+            
+            draw_title:
+                mov ecx, 0
             mov edx, 0
             mov r8d, board_size * 32
             mov r9d, 40
@@ -1631,7 +1652,7 @@ section .text
         mov dword [rsp + 64], 1 ; character set (1 = default)
         mov dword [rsp + 72], 0 ; how the os should select the font (0 = default)
         mov dword [rsp + 80], 0 ; what the os should do if the text is clipped by its text box
-        mov dword [rsp + 88], 5 ; what quality to use (best = 5, default = 0)
+        mov dword [rsp + 88], 4 ; what quality to use (5 = cleartype, 4 = antialiasing, 0 = default)
         mov dword [rsp + 96], 0x0 | 0x20 ; the spacing and style of font used (roman/swiss/modern/script)
         lea rax, [font]
         mov qword [rsp + 104], rax ; font name
