@@ -1,5 +1,5 @@
-; future: add an icon lol (hicon to go)
-; timer
+; future:
+; add an icon lol (hicon to go)
 ; chording
 ; bomb and flag icons
 ; click down on a square to make it change shading
@@ -42,6 +42,7 @@ section .data
     zero db "", 0
     flag db "F", 0
     ascii_string_length equ 3 ; exclude null terminators
+    debug db "670", 0
 
 section .bss
     window_class resb 80
@@ -1256,7 +1257,16 @@ section .text
         call convert_number_to_ascii
         
         mov ecx, board_size * 32 - 95
-        mov edx, board_size * 32 + 45 
+        mov edx, board_size * 32 + 45
+        mov r8d, 94
+        mov r9d, 38
+        mov dword [rsp + 32], 0x00000000
+        mov [rsp + 40], rbp
+        lea rax, [ascii_string]
+        mov [rsp + 48], rax
+        mov [rsp + 56], 32
+        mov dword [rsp + 64], 1000
+        call display_text
 
         add rsp, 88
         pop rbp
