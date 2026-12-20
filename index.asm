@@ -948,6 +948,27 @@ section .text
             pop rbx
             ret
 
+    ; function - checks if a cell is flagged or not
+    ; rcx = cell offset
+    ; returns 0 if it isn't, 1 if it is in rax
+    check_if_cell_is_flagged:
+        ; go through the flag_pointers
+        ; check if an offset matches (linear search)
+        mov rdx, 0 ; counter
+        lea r8, [flag_pointers]
+        check_flag_pointer:
+            mov r10, [flag_nextfree]
+            cmp r10, rdx
+            jz exit_flag_pointer_linear_search
+            mov rax, 1
+            mov r9, [r8 + rdx] ; offset of a flag
+            cmp r9, rcx
+            jz exit_flag_pointer_linear_search
+            mov rax, 0
+            add rdx, 8
+        exit_flag_pointer_linear_search:
+            ret
+
     ; function - fetches the offset of a square from an x and y coordinate
     ; ecx = x coordinate
     ; edx = y coordinate
@@ -1080,6 +1101,8 @@ section .text
             movzx rcx, eax
             call zero_cascading
 
+            ; check if a square is flagged first
+
             cause_rerender:
                 mov rcx, r12
                 mov rdx, 0
@@ -1157,6 +1180,7 @@ section .text
         ; check if number mod board_size == board_size - 1
         ; if not, pass the coords from previous call with x offsetted by 10 or sm
         ; if it is, reset x and increase y by 10 or sm
+        ; check if the number is flagged, set number to 11 if it is
         ; call draw_board_square
         push rbx ; current square to render
         push rbp ; hdc
@@ -1175,18 +1199,24 @@ section .text
             add rax, board_size * board_size
             cmp rax, rbx
             jz end_render
+
+            ; passing the args for draw_board_square
             mov cl, byte [rbx]
             mov edx, r12d
             mov r8d, r13d
             mov r9, rbp
+
+            ; checking if square is visible; if it is, call render, if not then change number to zero to render an unexposed zero
             lea rax, [visibility_flags]
             add rax, r14
             mov al, [rax]
             cmp al, 0
             jnz call_render
             mov cl, 0
+
+            ; now check if the (verified to be invisible) square is flagged, if so change number to 11
             call_render:
-                ; check if cl is 0, and that al is 1 (visible)
+                ; if it is an exposed zero, change number to 10 to render correctly
                 cmp cl, 0
                 jnz call_render_finally
                 cmp al, 1
@@ -1194,9 +1224,12 @@ section .text
                 mov cl, 10
                 call_render_finally:
                     call draw_board_square
+            
+            ; increment square element and its offset
             inc rbx
             inc r14
 
+            ; newline stuff
             mov rax, rbx
             lea rcx, [board]
             sub rax, rcx
@@ -1221,7 +1254,7 @@ section .text
             ret
     
     ; procedure - draws a square on part of a minesweeper board
-    ; cl = number (pass 0 for unexposed, 10 for exposed 0)
+    ; cl = number (pass 0 for unexposed 0, 10 for exposed 0, 11 for flag)
     ; edx = top left x coordinate
     ; r8d = top right y coordinate
     ; r9 = hdc
@@ -1262,6 +1295,9 @@ section .text
         ; check its number and change its colour accordingly
         ; if number is 0 then skip to end
         ; if number is 9 then render a bomb
+        ; if the number is 11 then render a flag
+        cmp r12b, 11
+        jz number_flag
         cmp r12b, 10
         jz number_zero
         cmp r12b, 9
@@ -1374,6 +1410,10 @@ section .text
 
             lea rcx, [bomb]
             mov rdx, 0x00000000
+            jmp draw_number
+        number_flag:
+            lea rcx, [flag]
+            mov rdx, 0x000000ff
             jmp draw_number
 
     ; procedure - draws a rectangle
