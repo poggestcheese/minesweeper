@@ -54,6 +54,7 @@ section .bss
     flag_nextfree resq 1
     not_first_press resb 1
     game_over resb 1
+    squares_selected resw 1
 
 section .text
     global main
@@ -848,6 +849,9 @@ section .text
         jz end_cascading
         mov rbx, rcx
         call toggle_visibility
+        mov ax, [squares_selected]
+        inc ax
+        mov word [squares_selected], ax
         mov rcx, rbx
 
         lea rax, [board]
@@ -1048,9 +1052,16 @@ section .text
             mov rcx, rbx
             call render_board
 
-            mov rcx, r12
-            lea rdx, [paintstruct]
-            call EndPaint
+            cmp [squares_selected], board_size * board_size - board_size * board_size * mine_density / 100
+            jnz finish_paint
+
+            mov byte [game_over], 1
+            ; call win sequence
+
+            finish_paint:
+                mov rcx, r12
+                lea rdx, [paintstruct]
+                call EndPaint
 
             jmp end_wndproc_main
         
@@ -1256,7 +1267,7 @@ section .text
         lea rbx, [board]
         mov rbp, rcx
         mov r12d, 0
-        mov r13d, 0
+        mov r13d, 32
         mov r14, 0
         sub rsp, 32
 
@@ -1332,7 +1343,7 @@ section .text
     ; procedure - draws a square on part of a minesweeper board
     ; cl = number (pass 0 for unexposed 0, 10 for exposed 0, 11 for flag)
     ; edx = top left x coordinate
-    ; r8d = top right y coordinate
+    ; r8d = top left y coordinate
     ; r9 = hdc
     draw_board_square:
         push r12 ; number
