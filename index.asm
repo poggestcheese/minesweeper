@@ -1186,6 +1186,7 @@ section .text
                 lea rdx, [flag_pointers]
                 ; change to the offset of the element to the right of the deleted flag
                 ; shift everything to the right of the deleted flag to the left
+                add rax, 8
                 shift_flag_pointers:
                     ; check if the selected flag pointer offset is equal to the nextfree
                     ; if it is end flag shift
@@ -1209,6 +1210,9 @@ section .text
                     jmp force_redraw_after_flagging
 
             flag_cell:
+                ; check if there is space left in the buffer
+                cmp qword [flag_nextfree], board_size * board_size * mine_density / 100 * 8
+                jz end_wndproc_main
                 lea rax, [flag_pointers]
                 mov rcx, [flag_nextfree]
                 add rax, rcx
