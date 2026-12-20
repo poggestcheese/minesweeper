@@ -8,7 +8,7 @@ default rel
 extern RegisterClassExA, AdjustWindowRectEx, CreateWindowExA, ShowWindow, LoadCursorA, GetModuleHandleA
 extern GetMessageA, TranslateMessage, DispatchMessageA, DefWindowProcA, PostQuitMessage
 extern BeginPaint, EndPaint, CreateSolidBrush, SelectObject, DeleteObject, SetTextColor, SetBkMode, SetBkColor, DrawTextA, CreateFontA, FillRect, InvalidateRect
-extern Sleep, ExitProcess
+extern SetTimer, KillTimer, Sleep, ExitProcess
 
 section .data
     cbSize equ 80
@@ -64,6 +64,7 @@ section .bss
     game_over resb 1
     squares_selected resd 1
     ascii_string resb 4
+    seconds resq 1
 
 section .text
     global main
@@ -1281,6 +1282,8 @@ section .text
         jz WM_MBUTTONUP
         cmp edx, 0x0205
         jz WM_RBUTTONUP
+        cmp edx, 0x0113
+        jz WM_TIMER
         call DefWindowProcA
         jmp end_wndproc_main
 
@@ -1378,6 +1381,7 @@ section .text
                 cmp [not_first_press], 0
                 ; check that the place is pressed is 0, if it isnt redo and check again
                 jnz exit_first_press_check
+
                 lea rcx, [board]
                 add rcx, rax
                 movzx ecx, byte [rcx]
@@ -1388,6 +1392,11 @@ section .text
                 jmp first_press_check
             ; change flag
             exit_first_press_check:
+                mov rcx, r12
+                mov rdx, 67
+                mov r8d, 1000
+                mov r9, 0
+                call SetTimer
                 mov byte [not_first_press], 1
             
             ; check if a square is flagged first
@@ -1520,6 +1529,9 @@ section .text
                 mov r8, 0
                 call InvalidateRect
                 jmp end_wndproc_main
+
+        WM_TIMER:
+
 
         end_wndproc_main:
             add rsp, 80
