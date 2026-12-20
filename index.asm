@@ -833,6 +833,10 @@ section .text
         ; if its ok reveal it
         ; call itself on the new square
 
+        push rbx
+        push r15
+        sub rsp, 40
+
         lea rax, [board]
         add rax, rcx
         mov al, [rax]
@@ -848,15 +852,26 @@ section .text
         add rax, rcx
         mov byte [rax], 1
 
-        push rbx
-        push r15
         mov rbx, rcx ; cell offset
-        sub rsp, 40
 
         cascade_top:
             mov rcx, rbx
             mov rdx, rbx
             sub rdx, board_size
+            mov r15, rdx
+            call check_cell_validity
+            cmp rax, 0
+            jz cascade_top_right
+            lea rax, [visibility_flags]
+            add rax, rbx
+            mov byte [rax], 1
+            mov rcx, r15
+            call zero_cascading
+        cascade_top_right:
+            mov rcx, rbx
+            mov rdx, rbx
+            sub rdx, board_size
+            inc rdx
             mov r15, rdx
             call check_cell_validity
             cmp rax, 0
@@ -866,12 +881,91 @@ section .text
             mov byte [rax], 1
             mov rcx, r15
             call zero_cascading
-
-        add rsp, 40
-        pop r15
-        pop rbx
+        cascade_right:
+            mov rcx, rbx
+            mov rdx, rbx
+            inc rdx
+            mov r15, rdx
+            call check_cell_validity
+            cmp rax, 0
+            jz cascade_bottom_right
+            lea rax, [visibility_flags]
+            add rax, rbx
+            mov byte [rax], 1
+            mov rcx, r15
+            call zero_cascading
+        cascade_bottom_right:
+            mov rcx, rbx
+            mov rdx, rbx
+            add rdx, board_size
+            inc rdx
+            mov r15, rdx
+            call check_cell_validity
+            cmp rax, 0
+            jz cascade_bottom
+            lea rax, [visibility_flags]
+            add rax, rbx
+            mov byte [rax], 1
+            mov rcx, r15
+            call zero_cascading
+        cascade_bottom:
+            mov rcx, rbx
+            mov rdx, rbx
+            add rdx, board_size
+            mov r15, rdx
+            call check_cell_validity
+            cmp rax, 0
+            jz cascade_bottom_left
+            lea rax, [visibility_flags]
+            add rax, rbx
+            mov byte [rax], 1
+            mov rcx, r15
+            call zero_cascading
+        cascade_bottom_left:
+            mov rcx, rbx
+            mov rdx, rbx
+            add rdx, board_size
+            dec rdx
+            mov r15, rdx
+            call check_cell_validity
+            cmp rax, 0
+            jz cascade_left
+            lea rax, [visibility_flags]
+            add rax, rbx
+            mov byte [rax], 1
+            mov rcx, r15
+            call zero_cascading
+        cascade_left:
+            mov rcx, rbx
+            mov rdx, rbx
+            dec rdx
+            mov r15, rdx
+            call check_cell_validity
+            cmp rax, 0
+            jz cascade_top_left
+            lea rax, [visibility_flags]
+            add rax, rbx
+            mov byte [rax], 1
+            mov rcx, r15
+            call zero_cascading
+        cascade_top_left:
+            mov rcx, rbx
+            mov rdx, rbx
+            dec rdx
+            mov r15, rdx
+            call check_cell_validity
+            cmp rax, 0
+            jz end_cascading
+            lea rax, [visibility_flags]
+            add rax, rbx
+            mov byte [rax], 1
+            mov rcx, r15
+            call zero_cascading
 
         end_cascading:
+            add rsp, 40
+            pop r15
+            pop rbx
             ret
 
     ; function - fetches the offset of a square from an x and y coordinate
