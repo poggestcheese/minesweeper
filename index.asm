@@ -966,6 +966,7 @@ section .text
             jz exit_flag_pointer_linear_search
             mov rax, 0
             add rdx, 8
+            jmp check_flag_pointer
         exit_flag_pointer_linear_search:
             ret
 
@@ -1162,7 +1163,7 @@ section .text
             mov rcx, [rsp + 32]
             call check_if_cell_is_flagged
             cmp rax, 0
-            jnz flag_cell
+            jz flag_cell
 
             ; remove flag here
             jmp force_redraw_after_flagging
@@ -1236,11 +1237,16 @@ section .text
             ; now check if the (verified to be invisible) square is flagged, if so change number to 11
             mov rcx, r14
             call check_if_cell_is_flagged
+            mov cl, byte [rbx]
+            mov edx, r12d
+            mov r8d, r13d
+            mov r9, rbp
             cmp rax, 0
-            mov cl, 11
+            jnz flagged_cell
+            mov cl, 0
             jmp call_render
-            unflagged_cell:
-                mov cl, 0
+            flagged_cell:
+                mov cl, 11
             call_render:
                 ; if it is an exposed zero, change number to 10 to render correctly
                 cmp cl, 0
