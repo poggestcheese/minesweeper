@@ -950,7 +950,7 @@ section .text
 
     ; function - checks if a cell is flagged or not
     ; rcx = cell offset
-    ; returns 0 if it isn't, 1 if it is in rax
+    ; returns 0 if it isn't, 1 if it is, in rax
     check_if_cell_is_flagged:
         ; go through the flag_pointers
         ; check if an offset matches (linear search)
@@ -1097,11 +1097,15 @@ section .text
             ; change flag
             exit_first_press_check:
                 mov byte [not_first_press], 1
+            
+            ; check if a square is flagged first
+            mov rcx, [rsp + 32]
+            call check_if_cell_is_flagged
+            cmp rax, 1
+            jz end_wndproc_main
 
             movzx rcx, eax
             call zero_cascading
-
-            ; check if a square is flagged first
 
             cause_rerender:
                 mov rcx, r12
@@ -1120,14 +1124,15 @@ section .text
             ; check first its not game over
             ; get the offset from coords
             ; check its not visible already
-            ; check if it ends in 99 (x mod 100 == 99)
-            ; if it does then change it to x div 100
-            ; remove offset from flag pointers
-            ; else multiply its existing number by 100 and add 99
-            ; append offset to flag pointers
+            ; check if its flagged
+            ; if it is then remove offset from flag pointers
+            ; else append offset to flag pointers
             ; force repaint
             mov rax, [game_over]
             cmp rax, 1
+            jz end_wndproc_main
+
+            cmp [not_first_press], 0
             jz end_wndproc_main
 
             movsx ecx, r9w ; x coordinate
@@ -1154,15 +1159,31 @@ section .text
             jz end_wndproc_main
 
             ; changing board isnt gonna work ahh
+            mov rcx, [rsp + 32]
+            call check_if_cell_is_flagged
+            cmp rax, 0
+            jnz flag_cell
 
-            mov rcx, r12
-            mov rdx, 0
-            mov r8, 0
-            call InvalidateRect
-            jmp end_wndproc_main
+            ; remove flag here
+            jmp force_redraw_after_flagging
 
-            remove_flag:
-                ; remove offset from flag pointers
+            flag_cell:
+                lea rax, [flag_pointers]
+                mov rcx, [flag_nextfree]
+                add rax, rcx
+                mov rcx, [rsp + 32]
+                mov qword [rax], rcx
+                mov rcx, [flag_nextfree]
+                add rcx, 8
+                mov qword [flag_nextfree], rcx
+                jmp force_redraw_after_flagging
+
+            force_redraw_after_flagging:
+                mov rcx, r12
+                mov rdx, 0
+                mov r8, 0
+                call InvalidateRect
+                jmp end_wndproc_main
 
         end_wndproc_main:
             add rsp, 48
@@ -1210,11 +1231,16 @@ section .text
             lea rax, [visibility_flags]
             add rax, r14
             mov al, [rax]
-            cmp al, 0
+            cmp al, 0 ; number in cl is preserved if its visible
             jnz call_render
-            mov cl, 0
-
             ; now check if the (verified to be invisible) square is flagged, if so change number to 11
+            mov rcx, r14
+            call check_if_cell_is_flagged
+            cmp rax, 0
+            mov cl, 11
+            jmp call_render
+            unflagged_cell:
+                mov cl, 0
             call_render:
                 ; if it is an exposed zero, change number to 10 to render correctly
                 cmp cl, 0
