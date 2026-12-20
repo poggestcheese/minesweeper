@@ -1044,6 +1044,38 @@ section .text
         mov byte [title + 11], 0
         ret
 
+    ; procedure - fills the rest of the unfilled cells with flags (after win)
+    fill_remaining_flags:
+        ; loop through every bomb
+        ; check if its in the flag_pointers
+        ; if not add it
+        push r15
+        push r14
+        mov r15, 0 ; counter
+        lea r14, [bomb_pointers]
+        check_bomb_flagged:
+            cmp r15, [bomb_nextfree]
+            jz end_fill_flags
+            mov rcx, r15 + r14
+            call check_if_cell_is_flagged
+            cmp rax, 1
+            jz after_flagged
+            lea rax, [flag_pointers]
+            mov rcx, [flag_nextfree]
+            add rax, rcx
+            mov rcx, r15 + r14
+            mov qword [rax], rcx
+            mov rcx, [flag_nextfree]
+            add rcx, 8
+            mov qword [flag_nextfree], rcx
+            after_flagged:
+                add r15, 8
+                jmp check_bomb_flagged
+        end_fill_flags:
+            pop r14
+            pop r15
+            ret
+
     ; procedure - handles messages sent to the window e.g. clicks
     ; rcx = window handle
     ; rdx = message id (what is it? mouse click? etc)
@@ -1109,6 +1141,7 @@ section .text
 
             mov byte [game_over], 1
             call set_you_won
+            call fill_remaining_flags
 
             mov ecx, 0
             mov edx, 0
