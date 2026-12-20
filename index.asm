@@ -714,6 +714,7 @@ section .text
     ; rcx = offset
     ; returns a bitmask (TOP|LEFT|RIGHT|BOTTOM), each bit is toggled if it is true
     check_if_cell_on_boundary:
+        mov r9, 0
         cmp rcx, board_size
         setb al
         movzx rax, al
@@ -741,6 +742,8 @@ section .text
         movzx rax, al
         shl rax, 1
         or r9, rax
+
+        mov rax, r9
         ret
 
     ; function - checks if the proposed cell offset is valid given a previous cell
@@ -766,15 +769,30 @@ section .text
         ; check if old cell is on left/right wall
         mov rcx, r14
         call check_if_cell_on_boundary
-        cmp rax, 2
-        jz check_if_new_cell_on_right_wall
+        mov rdx, rax
+
+        ; check if left wall was toggled, then check right wall
+        mov rax, 1
+        shl rax, 2
+        and rax, rdx
         cmp rax, 4
+        jz check_if_new_cell_on_right_wall
+
+        mov rax, 1
+        shl rax, 1
+        and rax, rdx
+        cmp rax, 2
         jz check_if_new_cell_on_left_wall
         jmp valid
 
         check_if_new_cell_on_right_wall:
             mov rcx, r15
             call check_if_cell_on_boundary
+            mov rdx, rax
+            
+            mov rax, 1
+            shl rax, 1
+            and rax, rdx
             cmp rax, 2
             jz invalid
             jmp valid
@@ -782,6 +800,11 @@ section .text
         check_if_new_cell_on_left_wall:
             mov rcx, r15
             call check_if_cell_on_boundary
+            mov rdx, rax
+
+            mov rax, 1
+            shl rax, 2
+            and rax, rdx
             cmp rax, 4
             jz invalid
             jmp valid
