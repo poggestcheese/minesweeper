@@ -1,4 +1,8 @@
 ; future: add an icon lol (hicon to go)
+; timer
+; chording
+; bomb and flag icons
+; click down on a square to make it change shading
 
 default rel
 extern RegisterClassExA, AdjustWindowRectEx, CreateWindowExA, ShowWindow, LoadCursorA, GetModuleHandleA
@@ -675,7 +679,7 @@ section .text
         pop r12
         pop rbx
         ret
-    
+
     ; procedure - shows a window using its handle
     ; rcx = window handle
     show_window:
