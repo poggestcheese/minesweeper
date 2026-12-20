@@ -1531,7 +1531,26 @@ section .text
                 jmp end_wndproc_main
 
         WM_TIMER:
+            ; check if its game over
+            ; if it is kill timer
+            ; increment timer seconds
+            ; invalidate rect
+            cmp [game_over], 1
+            jz kill_timer
 
+            inc qword [seconds]
+
+            mov rcx, r12
+            mov rdx, 0
+            mov r8, 0
+            call InvalidateRect
+            jmp end_wndproc_main
+
+            kill_timer:
+                mov rcx, r12
+                mov edx, 67
+                call KillTimer
+                jmp end_wndproc_main
 
         end_wndproc_main:
             add rsp, 80
@@ -1631,7 +1650,7 @@ section .text
             pop rbp
             pop rbx
             ret
-    
+
     ; procedure - draws a square on part of a minesweeper board
     ; cl = number (pass 0 for unexposed 0, 10 for exposed 0, 11 for flag)
     ; edx = top left x coordinate
