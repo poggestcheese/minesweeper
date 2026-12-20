@@ -842,7 +842,9 @@ section .text
         mov al, [rax]
         cmp al, 1
         jz end_cascading
+        mov rbx, rcx
         call toggle_visibility
+        mov rcx, rbx
 
         lea rax, [board]
         add rax, rcx
@@ -1067,9 +1069,6 @@ section .text
             ; change flag
             exit_first_press_check:
                 mov byte [not_first_press], 1
-            
-            movzx rcx, eax
-            call toggle_visibility
 
             movzx rcx, eax
             call zero_cascading
