@@ -710,11 +710,24 @@ section .text
         mov byte [rcx], 1
         ret
     
-    ; function - check if the cell offset is on a wall
+    ; function - check if the cell offset is on a wall or corner
     ; rcx = offset
-    ; returns 0 if it isn't, 1 on top wall, 2 on right wall, 3 on bottom wall, 4 on left wall
-    check_if_cell_on_wall:
-        
+    ; returns a bitmask (TOP|LEFT|RIGHT|BOTTOM), each bit is toggled if it is true
+    check_if_cell_on_boundary:
+        cmp rcx, board_size
+        jb return_top
+        cmp rcx, board_size * board_size - board_size
+        jae return_bottom
+
+        xor rdx, rdx
+        mov rax, rcx
+        mov r8, board_size
+        div r8
+        cmp rdx, 0
+        jz return_left
+        cmp rdx, board_size - 1
+        jz return_right
+        jmp return_none
         return_top:
             mov rax, 1
             ret
@@ -753,7 +766,7 @@ section .text
 
         ; check if old cell is on left/right wall
         mov rcx, r14
-        call check_if_cell_on_wall
+        call check_if_cell_on_boundary
         cmp rax, 2
         jz check_if_new_cell_on_right_wall
         cmp rax, 4
@@ -762,14 +775,14 @@ section .text
 
         check_if_new_cell_on_right_wall:
             mov rcx, r15
-            call check_if_cell_on_wall
+            call check_if_cell_on_boundary
             cmp rax, 2
             jz invalid
             jmp valid
         
         check_if_new_cell_on_left_wall:
             mov rcx, r15
-            call check_if_cell_on_wall
+            call check_if_cell_on_boundary
             cmp rax, 4
             jz invalid
             jmp valid
