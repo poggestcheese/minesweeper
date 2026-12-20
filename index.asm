@@ -1167,7 +1167,29 @@ section .text
             jz flag_cell
 
             ; remove flag here
-            jmp force_redraw_after_flagging
+            mov rax, 0
+            lea rcx, [flag_pointers]
+            find_flag:
+                lea rdx, [flag_pointers]
+                add rdx, [flag_nextfree]
+                mov rdx, [rdx]
+                cmp rdx, rax
+                jz force_redraw_after_flagging
+                mov rdx, rcx
+                add rdx, rax
+                mov r8, [rdx]
+                cmp r8, [rsp + 32]
+                jz delete_flag
+                add rax, 8
+                jmp find_flag
+            
+            delete_flag:
+                mov qword [rdx], 0
+                ; shift everything to the right to the left
+                shift_flag_pointers:
+                
+                end_flag_shift:
+                    jmp force_redraw_after_flagging
 
             flag_cell:
                 lea rax, [flag_pointers]
