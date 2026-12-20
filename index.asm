@@ -765,7 +765,7 @@ section .text
         mov r15, rdx
 
         cmp rdx, 0
-        jl invalid
+        jb invalid
         cmp rdx, board_size * board_size
         jae invalid
 
@@ -835,6 +835,7 @@ section .text
         ; check invalid squares
         ; if its ok reveal it
         ; call itself on the new square
+        ; make sure to check if the square is flagged before revealing
 
         push rbx
         push r15
@@ -1062,8 +1063,8 @@ section .text
             ; find x and y coordinates of mouse click
             ; map coordinates to a square
             ; reveal the square
-            mov rax, [game_over]
-            cmp rax, 1
+            mov al, [game_over]
+            cmp al, 1
             jz end_left_button_up
 
             movsx ecx, r9w ; x coordinate
@@ -1130,8 +1131,8 @@ section .text
             ; if it is then remove offset from flag pointers
             ; else append offset to flag pointers
             ; force repaint
-            mov rax, [game_over]
-            cmp rax, 1
+            mov al, [game_over]
+            cmp al, 1
             jz end_wndproc_main
 
             cmp [not_first_press], 0
@@ -1170,10 +1171,7 @@ section .text
             mov rax, 0
             lea rcx, [flag_pointers]
             find_flag:
-                lea rdx, [flag_pointers]
-                add rdx, [flag_nextfree]
-                mov rdx, [rdx]
-                cmp rdx, rax
+                cmp rax, [flag_nextfree]
                 jz force_redraw_after_flagging
                 mov rdx, rcx
                 add rdx, rax
@@ -1187,8 +1185,6 @@ section .text
                 mov qword [rdx], 0
                 lea rdx, [flag_pointers]
                 ; change to the offset of the element to the right of the deleted flag
-                mov rax, rdx
-                add rax, 8
                 ; shift everything to the right of the deleted flag to the left
                 shift_flag_pointers:
                     ; check if the selected flag pointer offset is equal to the nextfree
@@ -1203,7 +1199,7 @@ section .text
                     add rcx, rdx
                     mov rcx, [rcx]
                     sub rax, 8
-                    mov qword [rax], rcx
+                    mov qword [rax + rdx], rcx
                     add rax, 16
                     jmp shift_flag_pointers
                 end_flag_shift:
@@ -1447,7 +1443,7 @@ section .text
 
         number_zero:
             lea rcx, [zero]
-            mov rdx, 0x
+            mov rdx, 0x00ebe7e5
             jmp draw_number
         number_one:
             lea rcx, [one]
