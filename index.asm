@@ -1087,10 +1087,10 @@ section .text
 
     ; function - finds number of digits of a base 10 number
     ; rcx = the number
-    ; returns the number of digits in rax
+    ; returns the number of digits in al
     find_number_of_digits:
         ; repeatedly divide by 10 until dividend is 0
-        mov r8, 1
+        mov r8b, 1
         cmp rcx, 0
         jz exit_loop
         mov r8, 0
@@ -1101,28 +1101,44 @@ section .text
             mov rax, rcx
             mov rcx, 10
             div rcx
-            inc r8
+            inc r8b
         exit_loop:
-            mov rax, r8
+            mov al, r8b
             ret
 
     ; procedure - renders the menu at the bottom of the board
     ; rcx = device content handle
     render_bottom_menu:
+        push rbx
         sub rsp, 56
         mov [rsp + 40], rcx
         mov rcx, board_size * board_size * mine_density / 100
         call find_number_of_digits
+        movzx eax, al
+        inc eax
+
         mov ecx, 0
-        mov edx, board_size * 32 + 40
-        mov r9, 32
-        mul r9
+        mov r9d, 32
+        mul r9d
+        mov edx, board_size * 32 + 44
         mov r8d, eax
         xor r9, r9
         mov r9d, 40
-        mov dword [rsp + 32], 0x00afa39c
+        mov dword [rsp + 32], 0x00dbd5d1
+        mov ebx, eax
         call draw_rectangle
+
+        mov ecx, 1
+        mov edx, board_size * 32 + 45
+        sub ebx, 2
+        mov r8d, ebx
+        xor r9, r9
+        mov r9d, 38
+        mov dword [rsp + 32], 0x00ebe7e5
+        call draw_rectangle
+
         add rsp, 56
+        pop rbx
         ret
 
     ; procedure - handles messages sent to the window e.g. clicks
