@@ -1028,6 +1028,22 @@ section .text
         mov byte [title + 11], 0
         ret
 
+    ; procedure - changes the title to "You won!"
+    set_you_won:
+        mov byte [title], 'Y'
+        mov byte [title + 1], 'o'
+        mov byte [title + 2], 'u'
+        mov byte [title + 3], ' '
+        mov byte [title + 4], 'w'
+        mov byte [title + 5], 'o'
+        mov byte [title + 6], 'n'
+        mov byte [title + 7], '!'
+        mov byte [title + 8], 0
+        mov byte [title + 9], 0
+        mov byte [title + 10], 0
+        mov byte [title + 11], 0
+        ret
+
     ; procedure - handles messages sent to the window e.g. clicks
     ; rcx = window handle
     ; rdx = message id (what is it? mouse click? etc)
@@ -1071,31 +1087,41 @@ section .text
             call BeginPaint
             mov rbx, rax
 
-            cmp [game_over], 0
-            jz draw_title
-            call set_game_over
-            
-            draw_title:
-                mov ecx, 0
+            mov rcx, rbx
+            call render_board
+
+            mov ecx, 0
             mov edx, 0
             mov r8d, board_size * 32
             mov r9d, 40
-            mov [rsp + 32], 0x003b291e
+            mov dword [rsp + 32], 0x003b291e
             mov [rsp + 40], rbx
             lea rax, [title]
             mov [rsp + 48], rax
             mov [rsp + 56], 32
-            mov [rsp + 64], 700
+            mov dword [rsp + 64], 700
             call display_text
-
-            mov rcx, rbx
-            call render_board
 
             cmp [squares_selected], board_size * board_size - board_size * board_size * mine_density / 100
             jnz finish_paint
+            cmp [game_over], 1
+            jz finish_paint
 
             mov byte [game_over], 1
-            ; call win sequence
+            call set_you_won
+
+            mov ecx, 0
+            mov edx, 0
+            mov r8d, board_size * 32
+            mov r9d, 40
+            mov dword [rsp + 32], 0x00faebdc
+            mov [rsp + 40], rbx
+            call draw_rectangle
+
+            mov rcx, r12
+            mov rdx, 0
+            mov r8, 0
+            call InvalidateRect     
 
             finish_paint:
                 mov rcx, r12
@@ -1540,6 +1566,7 @@ section .text
             mov [rsp + 40], r15
             call draw_rectangle
             mov byte [game_over], 1
+            call set_game_over
 
             lea rcx, [bomb]
             mov rdx, 0x00000000
