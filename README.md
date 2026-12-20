@@ -56,14 +56,14 @@ Run the program normally by double clicking the `minesweeper.exe` executable or 
 
 Alternatively, you may run the `build.bat` file which compiles and runs the program for you.
 
-If you would like a different-sized board to play on, edit line 26 of `minesweeper.asm`:
+If you would like a different-sized board to play on, edit line 26 of `index.asm` (hence, to do this you will need to build from source):
 ```nasm
 board_size equ [ROW_SIZE]
 ```
 
 Recompile as normal.
 
-![An image of the minesweeper gameplay in the console.](./gameplay.png)
+![An image of the minesweeper window gameplay.](./gameplay.png)
 
 ## Features
 The aim of this project was to emulate the classic Minesweeper game inside a window, including:

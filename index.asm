@@ -23,7 +23,7 @@ section .data
     COLOR_WINDOW equ 5
     hIconSm equ 0
     CW_USEDEFAULT equ 0x80000000
-    board_size equ 8
+    board_size equ 8 ; i recommend not setting this above 32 to spare your pc
     class_name db "main", 0
     window_name db "Minesweeper by Chen", 0
     title db "Minesweeper", 0
@@ -62,7 +62,7 @@ section .bss
     flags_remaining resb 1
     not_first_press resb 1
     game_over resb 1
-    squares_selected resw 1
+    squares_selected resd 1
     ascii_string resb 4
 
 section .text
@@ -1126,13 +1126,28 @@ section .text
             add rdx, 48
             mov byte [r8 + r9], dl
             inc r9
+            mov rcx, r9
             jmp ascii_division_loop
         set_ascii_zero:
             mov byte [r8], 48
-            jmp exit_ascii_loop
+            ret
         exit_ascii_loop:
             ; reverse the buffer
-            ret
+            lea r8, [ascii_string]
+            mov rax, 0 ; left pointer
+            dec rcx
+            ascii_buffer_reverse:
+                cmp rax, rcx
+                jae end_reverse
+                mov dl, [r8 + rax]
+                mov r9b, [r8 + rcx]
+                mov byte [r8 + rax], r9b
+                mov byte [r8 + rcx], dl
+                inc rax
+                dec rcx
+                jmp ascii_buffer_reverse
+            end_reverse:
+                ret
 
     ; function - finds number of digits of a base 10 number
     ; rcx = the number
@@ -1150,6 +1165,7 @@ section .text
             mov rax, rcx
             mov rcx, 10
             div rcx
+            mov rcx, rax
             inc r8b
             jmp division_loop
         exit_division_loop:
