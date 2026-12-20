@@ -954,6 +954,7 @@ section .text
     check_if_cell_is_flagged:
         ; go through the flag_pointers
         ; check if an offset matches (linear search)
+        mov rax, 0
         mov rdx, 0 ; counter
         lea r8, [flag_pointers]
         check_flag_pointer:
@@ -1105,7 +1106,7 @@ section .text
             cmp rax, 1
             jz end_wndproc_main
 
-            movzx rcx, eax
+            mov rcx, [rsp + 32]
             call zero_cascading
 
             cause_rerender:
