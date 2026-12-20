@@ -97,6 +97,7 @@ section .text
     initialise:
         sub rsp, 56
         mov qword [bomb_nextfree], 0
+        mov byte [flags_remaining], board_size * board_size * mine_density / 100
 
         call initialise_hInstance
         call initialise_hCursor
@@ -1080,6 +1081,7 @@ section .text
             add rcx, 8
             mov qword [flag_nextfree], rcx
             after_flagged:
+                dec byte [flags_remaining]
                 add r15, 8
                 jmp check_bomb_flagged
         end_fill_flags:
@@ -1092,7 +1094,25 @@ section .text
     ; rcx = the number to be converted (up to 3 digits long in base 10)
     convert_number_to_ascii:
         ; split into digits
-        ; convert to 
+        ; convert to ascii each digit
+        mov rax, rcx
+        lea r8, [ascii_string]
+        mov r9, 0
+        ascii_division_loop:
+            cmp rax, 0
+            jz exit_ascii_loop
+            mov rcx, 10
+            xor rdx, rdx
+            div rcx
+            ; convert the number in rdx to ascii
+            ; then append to the variable
+            add rdx, 48
+            mov byte [r8 + r9], dl
+            inc r9
+            jmp ascii_division_loop
+        exit_ascii_loop:
+            ; reverse the buffer
+            ret
 
     ; function - finds number of digits of a base 10 number
     ; rcx = the number
@@ -1101,17 +1121,18 @@ section .text
         ; repeatedly divide by 10 until dividend is 0
         mov r8b, 1
         cmp rcx, 0
-        jz exit_loop
+        jz exit_division_loop
         mov r8, 0
         division_loop:
             cmp rax, 0
-            jz exit_loop
+            jz exit_division_loop
             xor rdx, rdx
             mov rax, rcx
             mov rcx, 10
             div rcx
             inc r8b
-        exit_loop:
+            jmp division_loop
+        exit_division_loop:
             mov al, r8b
             ret
 
@@ -1160,7 +1181,7 @@ section .text
         mov dword [rsp + 64], 700
         call display_text
 
-        mov rcx, [flags_remaining]
+        movzx rcx, byte [flags_remaining]
         call convert_number_to_ascii
 
         mov ecx, 33
@@ -1439,6 +1460,7 @@ section .text
                 mov rcx, [flag_nextfree]
                 add rcx, 8
                 mov qword [flag_nextfree], rcx
+                dec byte [flags_remaining]
                 jmp force_redraw_after_flagging
 
             force_redraw_after_flagging:
