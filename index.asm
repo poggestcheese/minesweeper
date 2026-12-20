@@ -673,6 +673,7 @@ section .text
 
     ; procedure - regenerates the map
     regenerate_map:
+        sub rsp, 40
         mov rax, 0 ; counter
         lea rcx, [board]
         lea r8, [visibility_flags]
@@ -698,7 +699,16 @@ section .text
                 mov qword [bomb_nextfree], 0
                 call place_mines
                 call calc_adjacents
+                add rsp, 40
                 ret
+
+    ; procedure - toggles the visibility of a cell
+    ; rcx = cell offset
+    toggle_visibility:
+        lea rax, [visibility_flags]
+        add rcx, rax
+        mov byte [rcx], 1
+        ret
 
     ; function - fetches the offset of a square from an x and y coordinate
     ; ecx = x coordinate
@@ -746,7 +756,7 @@ section .text
         mov r14, r8
         mov r15, r9
 
-        sub rsp, 64
+        sub rsp, 48
         cmp edx, 0x0002
         jz WM_DESTROY
         cmp edx, 0x000f
@@ -806,6 +816,7 @@ section .text
             cmp edx, board_size * 32
             jge end_wndproc_main
             call get_offset_from_coordinates
+            ; eax = offset of cell
             mov dword [rsp + 32], eax
             ; get the offset from calling get offset from mouse coordinates
             first_press_bomb_check:
@@ -823,23 +834,42 @@ section .text
             ; change flag
             exit_first_press_check:
                 mov byte [not_first_press], 1
-            lea rcx, [visibility_flags]
-            add rax, rcx
-            mov byte [rax], 1
+            
+            mov rcx, rax
+            call toggle_visibility
 
-            mov rcx, r12
-            mov rdx, 0
-            mov r8, 0
-            call InvalidateRect
-            end_left_button_up:
-                jmp end_wndproc_main
+            ; change all neighboruing cells to be visible if it is a 0
+            ; check first if it is 0
+            ; if it isnt continue to the end
+            ; calc each neighbouring cell
+            ; check invalid squares: if it is negative, exceeds or is equal to board_size * board_size, if neighbouring cell offset mod board_size == board_size - 1 and neighboruing cell mod board_size == 0, if neighbouring cell offset mod board_size == 0 and neighboruing cell mod board_size == board_size - 1
+
+            zero_cascading:
+                lea rcx, [board]
+                add rcx, rax
+                mov rcx, [rcx]
+                cmp rcx, 0
+                jnz cause_rerender
+                ; rax still has the offset
+                ; rcx has the number itself
+                
+                check_cell_validity:
+
+
+            cause_rerender:
+                mov rcx, r12
+                mov rdx, 0
+                mov r8, 0
+                call InvalidateRect
+                end_left_button_up:
+                    jmp end_wndproc_main
         
         WM_MBUTTONUP:
             ; chording
             jmp end_wndproc_main
         
         end_wndproc_main:
-            add rsp, 64
+            add rsp, 48
             pop rbx
             pop r15
             pop r14
