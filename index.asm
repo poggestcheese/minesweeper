@@ -104,7 +104,7 @@ section .text
         lea rdx, [class_name]
         lea r8, [window_name]
         mov r9d, board_size * 32
-        mov eax, board_size * 32 + 32
+        mov eax, board_size * 32 + 40
         mov dword [rsp + 32], eax
         lea rax, [WndProc_main]
         mov [rsp + 40], rax
@@ -1058,7 +1058,7 @@ section .text
             mov ecx, 0
             mov edx, 0
             mov r8d, board_size * 32
-            mov r9d, 32
+            mov r9d, 40
             mov [rsp + 32], 0x003b291e
             mov [rsp + 40], rbx
             lea rax, [title]
@@ -1105,9 +1105,9 @@ section .text
             jl end_wndproc_main
             cmp ecx, board_size * 32
             jge end_wndproc_main
-            cmp edx, 32
+            cmp edx, 40
             jl end_wndproc_main
-            cmp edx, board_size * 32
+            cmp edx, board_size * 32 + 40
             jge end_wndproc_main
             call get_offset_from_coordinates
             ; eax = offset of cell
@@ -1176,9 +1176,9 @@ section .text
             jl end_wndproc_main
             cmp ecx, board_size * 32
             jge end_wndproc_main
-            cmp edx, 0
+            cmp edx, 40
             jl end_wndproc_main
-            cmp edx, board_size * 32
+            cmp edx, board_size * 32 + 40
             jge end_wndproc_main
             call get_offset_from_coordinates
             movzx rax, eax
@@ -1285,7 +1285,7 @@ section .text
         lea rbx, [board]
         mov rbp, rcx
         mov r12d, 0
-        mov r13d, 32
+        mov r13d, 40
         mov r14, 0
         sub rsp, 32
 
