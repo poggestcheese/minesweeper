@@ -1185,10 +1185,31 @@ section .text
             
             delete_flag:
                 mov qword [rdx], 0
-                ; shift everything to the right to the left
+                lea rdx, [flag_pointers]
+                ; change to the offset of the element to the right of the deleted flag
+                mov rax, rdx
+                add rax, 8
+                ; shift everything to the right of the deleted flag to the left
                 shift_flag_pointers:
-                
+                    ; check if the selected flag pointer offset is equal to the nextfree
+                    ; if it is end flag shift
+                    ; extract its data
+                    ; save its data to the memory location 8 bytes below
+                    ; increment counter by 8
+                    mov rcx, [flag_nextfree]
+                    cmp rax, rcx
+                    jae end_flag_shift
+                    mov rcx, rax
+                    add rcx, rdx
+                    mov rcx, [rcx]
+                    sub rax, 8
+                    mov qword [rax], rcx
+                    add rax, 16
+                    jmp shift_flag_pointers
                 end_flag_shift:
+                    mov rax, [flag_nextfree]
+                    sub rax, 8
+                    mov qword [flag_nextfree], rax
                     jmp force_redraw_after_flagging
 
             flag_cell:
