@@ -1081,8 +1081,8 @@ section .text
             mov rcx, [flag_nextfree]
             add rcx, 8
             mov qword [flag_nextfree], rcx
+            dec byte [flags_remaining]
             after_flagged:
-                dec byte [flags_remaining]
                 add r15, 8
                 jmp check_bomb_flagged
         end_fill_flags:
