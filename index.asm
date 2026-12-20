@@ -1095,12 +1095,16 @@ section .text
     convert_number_to_ascii:
         ; split into digits
         ; convert to ascii each digit
+        ; clear the buffer first
+        cmp rcx, 0
+        jz ascii_zero
         mov rax, rcx
-        lea r8, [ascii_string]
         mov r9, 0
+        lea r8, [ascii_string]
         ascii_division_loop:
             cmp rax, 0
             jz exit_ascii_loop
+            mov byte [r8 + r9], 0
             mov rcx, 10
             xor rdx, rdx
             div rcx
@@ -1426,6 +1430,7 @@ section .text
                 ; change to the offset of the element to the right of the deleted flag
                 ; shift everything to the right of the deleted flag to the left
                 add rax, 8
+                inc byte [flags_remaining]
                 shift_flag_pointers:
                     ; check if the selected flag pointer offset is equal to the nextfree
                     ; if it is end flag shift
