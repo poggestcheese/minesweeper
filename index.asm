@@ -715,34 +715,33 @@ section .text
     ; returns a bitmask (TOP|LEFT|RIGHT|BOTTOM), each bit is toggled if it is true
     check_if_cell_on_boundary:
         cmp rcx, board_size
-        jb return_top
+        setb al
+        movzx rax, al
+        shl rax, 3
+        or r9, rax
+
         cmp rcx, board_size * board_size - board_size
-        jae return_bottom
+        setae al
+        movzx rax, al
+        or r9, rax
 
         xor rdx, rdx
         mov rax, rcx
         mov r8, board_size
         div r8
         cmp rdx, 0
-        jz return_left
+
+        setz al
+        movzx rax, al
+        shl rax, 2
+        or r9, rax
         cmp rdx, board_size - 1
-        jz return_right
-        jmp return_none
-        return_top:
-            mov rax, 1
-            ret
-        return_left:
-            mov rax, 4
-            ret
-        return_right:
-            mov rax, 2
-            ret
-        return_bottom:
-            mov rax, 3
-            ret
-        return_none:
-            mov rax, 0
-            ret
+
+        setz al
+        movzx rax, al
+        shl rax, 1
+        or r9, rax
+        ret
 
     ; function - checks if the proposed cell offset is valid given a previous cell
     ; rcx = previous cell offset
