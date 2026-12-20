@@ -22,6 +22,7 @@ section .data
     board_size equ 8
     class_name db "main", 0
     window_name db "Minesweeper by Chen", 0
+    title db "Minesweeper", 0
     font db "Segoe UI", 0
     mine_density equ 15 ; 0-100
     one db "1", 0
@@ -103,7 +104,7 @@ section .text
         lea rdx, [class_name]
         lea r8, [window_name]
         mov r9d, board_size * 32
-        mov eax, board_size * 32
+        mov eax, board_size * 32 + 32
         mov dword [rsp + 32], eax
         lea rax, [WndProc_main]
         mov [rsp + 40], rax
@@ -138,7 +139,11 @@ section .text
     
     ; procedure - sets the background colour of a window class
     initialise_hbrBackground:
-        mov qword [hbrBackground], COLOR_WINDOW + 1
+        sub rsp, 40
+        mov ecx, 0x00faebdc
+        call CreateSolidBrush
+        mov qword [hbrBackground], rax
+        add rsp, 40
         ret
     
     ; procedure - sets up the board
@@ -994,6 +999,7 @@ section .text
 
         shr ecx, 5
         mov ebx, ecx
+        sub edx, 32
         shr edx, 5
         mov ebp, edx
         
@@ -1022,7 +1028,7 @@ section .text
         mov r14, r8
         mov r15, r9
 
-        sub rsp, 48
+        sub rsp, 80
         cmp edx, 0x0002
         jz WM_DESTROY
         cmp edx, 0x000f
@@ -1048,6 +1054,18 @@ section .text
             lea rdx, [paintstruct]
             call BeginPaint
             mov rbx, rax
+
+            mov ecx, 0
+            mov edx, 0
+            mov r8d, board_size * 32
+            mov r9d, 32
+            mov [rsp + 32], 0x003b291e
+            mov [rsp + 40], rbx
+            lea rax, [title]
+            mov [rsp + 48], rax
+            mov [rsp + 56], 32
+            mov [rsp + 64], 700
+            call display_text
 
             mov rcx, rbx
             call render_board
@@ -1082,12 +1100,12 @@ section .text
             mov rax, r9
             shr rax, 16
             movsx edx, eax ; y coordinate
-            ; check if x and y are inside the client area
+            ; check if x and y are inside the board
             cmp ecx, 0
             jl end_wndproc_main
             cmp ecx, board_size * 32
             jge end_wndproc_main
-            cmp edx, 0
+            cmp edx, 32
             jl end_wndproc_main
             cmp edx, board_size * 32
             jge end_wndproc_main
@@ -1242,7 +1260,7 @@ section .text
                 jmp end_wndproc_main
 
         end_wndproc_main:
-            add rsp, 48
+            add rsp, 80
             pop rbx
             pop r15
             pop r14
