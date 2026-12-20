@@ -1102,7 +1102,11 @@ section .text
         ; split into digits
         ; convert to ascii each digit
         ; clear the buffer first
-        mov r11, 0 ; offset from beginning
+        cmp rcx, 999
+        jb continue_conversion
+        mov rcx, 999
+        continue_conversion:
+            mov r11, 0 ; offset from beginning
         lea r8, [ascii_string]
         clear_ascii_buffer:
             cmp r11, ascii_string_length
@@ -1247,6 +1251,12 @@ section .text
         mov r9d, 38
         mov dword [rsp + 32], 0x00ebe7e5
         call draw_rectangle
+
+        mov rcx, [seconds]
+        call convert_number_to_ascii
+        
+        mov ecx, board_size * 32 - 95
+        mov edx, board_size * 32 + 45 
 
         add rsp, 88
         pop rbp
