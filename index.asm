@@ -835,12 +835,41 @@ section .text
 
         lea rax, [board]
         add rax, rcx
-        mov rax, [rax]
-        cmp rax, 0
+        mov al, [rax]
+        cmp al, 0
+        jnz end_cascading
+
+        lea rax, [visibility_flags]
+        add rax, rcx
+        mov al, [rax]
+        cmp al, 1
         jz end_cascading
+        lea rax, [visibility_flags]
+        add rax, rcx
+        mov byte [rax], 1
+
+        push rbx
+        push r15
+        mov rbx, rcx ; cell offset
         sub rsp, 40
 
+        cascade_top:
+            mov rcx, rbx
+            mov rdx, rbx
+            sub rdx, board_size
+            mov r15, rdx
+            call check_cell_validity
+            cmp rax, 0
+            jz cascade_right
+            lea rax, [visibility_flags]
+            add rax, rbx
+            mov byte [rax], 1
+            mov rcx, r15
+            call zero_cascading
+
         add rsp, 40
+        pop r15
+        pop rbx
 
         end_cascading:
             ret
