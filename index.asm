@@ -846,6 +846,12 @@ section .text
         push rbx
         push r15
         sub rsp, 40
+        
+        mov rbx, rcx
+        call check_if_cell_is_flagged
+        mov rcx, rbx
+        cmp rax, 1
+        jz end_cascading
 
         lea rax, [visibility_flags]
         add rax, rcx
@@ -854,6 +860,7 @@ section .text
         jz end_cascading
         mov rbx, rcx
         call toggle_visibility
+
         mov ax, [squares_selected]
         inc ax
         mov word [squares_selected], ax
@@ -1051,23 +1058,20 @@ section .text
         ; if not add it
         push r15
         push r14
+        sub rsp, 40
         mov r15, 0 ; counter
         lea r14, [bomb_pointers]
         check_bomb_flagged:
             cmp r15, [bomb_nextfree]
             jz end_fill_flags
-            mov rax, r15
-            add rax, r14
-            mov rcx, rax
+            mov rcx, [r14 + r15]
             call check_if_cell_is_flagged
             cmp rax, 1
             jz after_flagged
             lea rax, [flag_pointers]
             mov rcx, [flag_nextfree]
             add rax, rcx
-            mov rdx, r15
-            add rdx, r14
-            mov rcx, rdx
+            mov rcx, [r14 + r15]
             mov qword [rax], rcx
             mov rcx, [flag_nextfree]
             add rcx, 8
@@ -1076,6 +1080,7 @@ section .text
                 add r15, 8
                 jmp check_bomb_flagged
         end_fill_flags:
+            add rsp, 40
             pop r14
             pop r15
             ret
