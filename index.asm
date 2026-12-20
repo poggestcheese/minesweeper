@@ -1056,14 +1056,18 @@ section .text
         check_bomb_flagged:
             cmp r15, [bomb_nextfree]
             jz end_fill_flags
-            mov rcx, r15 + r14
+            mov rax, r15
+            add rax, r14
+            mov rcx, rax
             call check_if_cell_is_flagged
             cmp rax, 1
             jz after_flagged
             lea rax, [flag_pointers]
             mov rcx, [flag_nextfree]
             add rax, rcx
-            mov rcx, r15 + r14
+            mov rdx, r15
+            add rdx, r14
+            mov rcx, rdx
             mov qword [rax], rcx
             mov rcx, [flag_nextfree]
             add rcx, 8
@@ -1126,6 +1130,14 @@ section .text
             mov edx, 0
             mov r8d, board_size * 32
             mov r9d, 40
+            mov dword [rsp + 32], 0x00faebdc
+            mov [rsp + 40], rbx
+            call draw_rectangle
+
+            mov ecx, 0
+            mov edx, 0
+            mov r8d, board_size * 32
+            mov r9d, 40
             mov dword [rsp + 32], 0x003b291e
             mov [rsp + 40], rbx
             lea rax, [title]
@@ -1142,14 +1154,6 @@ section .text
             mov byte [game_over], 1
             call set_you_won
             call fill_remaining_flags
-
-            mov ecx, 0
-            mov edx, 0
-            mov r8d, board_size * 32
-            mov r9d, 40
-            mov dword [rsp + 32], 0x00faebdc
-            mov [rsp + 40], rbx
-            call draw_rectangle
 
             mov rcx, r12
             mov rdx, 0
