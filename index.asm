@@ -1054,18 +1054,19 @@ section .text
             ; eax = offset of cell
             mov dword [rsp + 32], eax
             ; get the offset from calling get offset from mouse coordinates
-            first_press_bomb_check:
+            first_press_check:
                 mov eax, dword [rsp + 32]
                 cmp [not_first_press], 0
-                ; check that the place that is pressed is not a bomb, if it is redo and check again (loop)
+                ; check that the place is pressed is 0, if it isnt redo and check again
                 jnz exit_first_press_check
                 lea rcx, [board]
                 add rcx, rax
                 movzx ecx, byte [rcx]
-                cmp ecx, 9
-                jnz exit_first_press_check
+                cmp ecx, 0
+                ; regenerate the map if the first press isn't a 0
+                jz exit_first_press_check
                 call regenerate_map
-                jmp first_press_bomb_check
+                jmp first_press_check
             ; change flag
             exit_first_press_check:
                 mov byte [not_first_press], 1
