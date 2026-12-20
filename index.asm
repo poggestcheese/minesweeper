@@ -37,6 +37,7 @@ section .data
     bomb db "B", 0
     zero db "", 0
     flag db "F", 0
+    ascii_string_length equ 3 ; exclude null terminators
 
 section .bss
     window_class resb 80
@@ -1096,15 +1097,23 @@ section .text
         ; split into digits
         ; convert to ascii each digit
         ; clear the buffer first
-        cmp rcx, 0
-        jz ascii_zero
+        mov r11, 0 ; offset from beginning
+        lea r8, [ascii_string]
+        clear_ascii_buffer:
+            cmp r11, ascii_string_length
+            jz check_for_zero
+            mov byte [r8 + r11], 0
+            inc r11
+            jmp clear_ascii_buffer
+
+        check_for_zero:
+            cmp rcx, 0
+            jz set_ascii_zero
         mov rax, rcx
         mov r9, 0
-        lea r8, [ascii_string]
         ascii_division_loop:
             cmp rax, 0
             jz exit_ascii_loop
-            mov byte [r8 + r9], 0
             mov rcx, 10
             xor rdx, rdx
             div rcx
@@ -1114,6 +1123,9 @@ section .text
             mov byte [r8 + r9], dl
             inc r9
             jmp ascii_division_loop
+        set_ascii_zero:
+            mov byte [r8], 48
+            jmp exit_ascii_loop
         exit_ascii_loop:
             ; reverse the buffer
             ret
