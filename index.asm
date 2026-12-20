@@ -837,20 +837,18 @@ section .text
         push r15
         sub rsp, 40
 
-        lea rax, [board]
-        add rax, rcx
-        mov al, [rax]
-        cmp al, 0
-        jnz end_cascading
-
         lea rax, [visibility_flags]
         add rax, rcx
         mov al, [rax]
         cmp al, 1
         jz end_cascading
-        lea rax, [visibility_flags]
+        call toggle_visibility
+
+        lea rax, [board]
         add rax, rcx
-        mov byte [rax], 1
+        mov al, [rax]
+        cmp al, 0
+        jnz end_cascading
 
         mov rbx, rcx ; cell offset
 
@@ -862,9 +860,6 @@ section .text
             call check_cell_validity
             cmp rax, 0
             jz cascade_top_right
-            lea rax, [visibility_flags]
-            add rax, rbx
-            mov byte [rax], 1
             mov rcx, r15
             call zero_cascading
         cascade_top_right:
@@ -876,9 +871,6 @@ section .text
             call check_cell_validity
             cmp rax, 0
             jz cascade_right
-            lea rax, [visibility_flags]
-            add rax, rbx
-            mov byte [rax], 1
             mov rcx, r15
             call zero_cascading
         cascade_right:
@@ -889,9 +881,6 @@ section .text
             call check_cell_validity
             cmp rax, 0
             jz cascade_bottom_right
-            lea rax, [visibility_flags]
-            add rax, rbx
-            mov byte [rax], 1
             mov rcx, r15
             call zero_cascading
         cascade_bottom_right:
@@ -903,9 +892,6 @@ section .text
             call check_cell_validity
             cmp rax, 0
             jz cascade_bottom
-            lea rax, [visibility_flags]
-            add rax, rbx
-            mov byte [rax], 1
             mov rcx, r15
             call zero_cascading
         cascade_bottom:
@@ -916,9 +902,6 @@ section .text
             call check_cell_validity
             cmp rax, 0
             jz cascade_bottom_left
-            lea rax, [visibility_flags]
-            add rax, rbx
-            mov byte [rax], 1
             mov rcx, r15
             call zero_cascading
         cascade_bottom_left:
@@ -930,9 +913,6 @@ section .text
             call check_cell_validity
             cmp rax, 0
             jz cascade_left
-            lea rax, [visibility_flags]
-            add rax, rbx
-            mov byte [rax], 1
             mov rcx, r15
             call zero_cascading
         cascade_left:
@@ -943,22 +923,17 @@ section .text
             call check_cell_validity
             cmp rax, 0
             jz cascade_top_left
-            lea rax, [visibility_flags]
-            add rax, rbx
-            mov byte [rax], 1
             mov rcx, r15
             call zero_cascading
         cascade_top_left:
             mov rcx, rbx
             mov rdx, rbx
+            sub rdx, board_size
             dec rdx
             mov r15, rdx
             call check_cell_validity
             cmp rax, 0
             jz end_cascading
-            lea rax, [visibility_flags]
-            add rax, rbx
-            mov byte [rax], 1
             mov rcx, r15
             call zero_cascading
 
