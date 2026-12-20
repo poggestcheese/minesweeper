@@ -1130,27 +1130,8 @@ section .text
             cmp al, 1
             jz end_wndproc_main
 
-            lea rax, [board]
-            mov rdx, [rsp + 32]
-            add rax, rdx
-            mov r9, rax
-            mov al, [rax]
-            mov r8b, al
-            xor rdx, rdx
-            xor rcx, rcx
-            mov cl, 100
-            div cl
-            cmp dl, 99
-            jz remove_flag
+            ; changing board isnt gonna work ahh
 
-            mov al, r8b
-            xor rdx, rdx
-            xor rcx, rcx
-            mov cl, 100
-            mul cl
-            add al, 99
-            mov byte [r9], al
-            ; add [rsp + 32] to flag_pointers
             mov rcx, r12
             mov rdx, 0
             mov r8, 0
@@ -1158,7 +1139,6 @@ section .text
             jmp end_wndproc_main
 
             remove_flag:
-                ; if it does then change it to x div 100
                 ; remove offset from flag pointers
 
         end_wndproc_main:
@@ -1241,7 +1221,7 @@ section .text
             ret
     
     ; procedure - draws a square on part of a minesweeper board
-    ; cl = number (pass 0 for unexposed, 10 for exposed 0, a number ending in 99 for flag)
+    ; cl = number (pass 0 for unexposed, 10 for exposed 0)
     ; edx = top left x coordinate
     ; r8d = top right y coordinate
     ; r9 = hdc
@@ -1282,9 +1262,6 @@ section .text
         ; check its number and change its colour accordingly
         ; if number is 0 then skip to end
         ; if number is 9 then render a bomb
-        ; if the number exceeds 98 then render a flag
-        cmp r12b, 98
-        ja number_flag
         cmp r12b, 10
         jz number_zero
         cmp r12b, 9
@@ -1397,10 +1374,6 @@ section .text
 
             lea rcx, [bomb]
             mov rdx, 0x00000000
-            jmp draw_number
-        number_flag:
-            lea rcx, [flag]
-            mov rdx, 0x000000ff
             jmp draw_number
 
     ; procedure - draws a rectangle
