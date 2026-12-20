@@ -1233,6 +1233,20 @@ section .text
         mov dword [rsp + 64], 400
         call display_text
 
+        mov ecx, board_size * 32 - 96
+        mov edx, board_size * 32 + 44
+        mov r8d, 96
+        mov r9d, 40
+        mov dword [rsp + 32], 0x00dbd5d1
+        call draw_rectangle
+
+        mov ecx, board_size * 32 - 95
+        mov edx, board_size * 32 + 45
+        mov r8d, 94
+        mov r9d, 38
+        mov dword [rsp + 32], 0x00ebe7e5
+        call draw_rectangle
+
         add rsp, 88
         pop rbp
         pop rbx
